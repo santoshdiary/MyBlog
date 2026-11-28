@@ -152,6 +152,16 @@ export class DbService {
             .toString();
     }
 
+    getFileThumbnail(fileId) {
+        return this.bucket.getFilePreview({
+            bucketId: conf.appwriteBucketId,
+            fileId,
+            width: 480,
+            height: 288,
+            quality: 65,
+        });
+    }
+
 }
 
 const dbservice = new DbService() //object making

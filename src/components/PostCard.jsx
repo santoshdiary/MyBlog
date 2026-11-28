@@ -1,4 +1,4 @@
-import React from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import dbservice from "../appwrite/configDb";
 
@@ -19,8 +19,12 @@ function PostCard({
     authorName,
     $createdAt,
 }) {
+    const [usingOriginalImage, setUsingOriginalImage] = useState(false);
+    const [imageUnavailable, setImageUnavailable] = useState(false);
     const imageUrl = featuredImage
-        ? dbservice.getFilePreview(featuredImage)
+        ? usingOriginalImage
+            ? dbservice.getFilePreview(featuredImage)
+            : dbservice.getFileThumbnail(featuredImage)
         : null;
 
     const publishedDate = new Date($createdAt).toLocaleDateString("en-IN", {
@@ -38,11 +42,19 @@ function PostCard({
 
                 {/* Featured Image */}
                 <div className="h-48 overflow-hidden bg-mist">
-                    {imageUrl ? (
+                    {imageUrl && !imageUnavailable ? (
                         <img
                             src={imageUrl}
                             loading="lazy"
+                            decoding="async"
                             alt={title}
+                            onError={() => {
+                                if (usingOriginalImage) {
+                                    setImageUnavailable(true);
+                                } else {
+                                    setUsingOriginalImage(true);
+                                }
+                            }}
                             className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
                         />
                     ) : (
