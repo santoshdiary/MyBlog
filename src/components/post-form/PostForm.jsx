@@ -8,54 +8,53 @@ import { useSelector } from "react-redux";
 
 
 export default function PostForm({ post }) {
-    const { register, handleSubmit, watch, setValue, control, getValues } = useForm({
+    const { register, handleSubmit, watch, setValue, control, getValues, formState: { errors, isSubmitting } } = useForm({
         defaultValues: {
             title: post?.title || "", //if post hai,then uska title use karo (for Edit), otherwise "" (for new doc)
             slug: post?.$id || "",
             content: post?.content || "",
             status: post?.status || "active",
-            authorName: post?.authorName || "",
         },
     });
 
     const navigate = useNavigate();
     const userData = useSelector((state) => state.auth.userData);
-    
+    const [submitError, setSubmitError] = React.useState("");
 
     const submit = async (data) => {
-        //ager post hai, that means post update kar rhe ho
-        if (post) {
-            const file = data.image?.[0] ? await dbservice.uploadFile(data.image[0]) : null;
-                        //data. image array ka 0th index (kyki 1 hi image hai)
-            if (file) {
-                dbservice.deleteFile(post.featuredImage);
-            }
+        setSubmitError("");
+        try {
+            if (post) {
+                const file = data.image?.[0] ? await dbservice.uploadFile(data.image[0]) : null;
+                if (file) {
+                    dbservice.deleteFile(post.featuredImage);
+                }
 
-            const dbPost = await dbservice.updatePost(post.$id, {
-                ...data,
-                featuredImage: file ? file.$id : post.featuredImage,
-            });
-
-            if (dbPost) {
-                navigate(`/post/${dbPost.$id}`);
-            }
-
-        } // new post create kar rhe ho
-        else {
-            const file = data.image?.[0] ? await dbservice.uploadFile(data.image[0]) : null;
-
-            if (file) {
-                const fileId = file.$id;
-                const dbPost = await dbservice.createPost({
+                const dbPost = await dbservice.updatePost(post.$id, {
                     ...data,
-                    featuredImage: fileId,
-                    userId: userData?.$id,
+                    authorName: userData?.name || post.authorName,
+                    featuredImage: file ? file.$id : post.featuredImage,
                 });
 
-                if (dbPost) {
-                    navigate(`/post/${dbPost.$id}`);
-                }
+                if (!dbPost) throw new Error("Post update failed.");
+                navigate(`/post/${dbPost.$id}`);
+                return;
             }
+
+            const file = data.image?.[0] ? await dbservice.uploadFile(data.image[0]) : null;
+            if (!file) throw new Error("Featured image upload failed.");
+
+            const dbPost = await dbservice.createPost({
+                ...data,
+                featuredImage: file.$id,
+                userId: userData?.$id,
+                authorName: userData?.name,
+            });
+            if (!dbPost) throw new Error("Post creation failed.");
+            navigate(`/post/${dbPost.$id}`);
+        } catch (error) {
+            console.error("Post form submission failed", error);
+            setSubmitError("Your post couldn’t be saved. Check the image upload and Appwrite permissions, then try again.");
         }
     };
 
@@ -65,7 +64,8 @@ export default function PostForm({ post }) {
                 .trim()
                 .toLowerCase()
                 .replace(/[^a-zA-Z\d\s]+/g, "-")
-                .replace(/\s/g, "-");
+                .replace(/\s/g, "-")
+                .slice(0, 36);
 
         return "";
     }, []);
@@ -87,26 +87,45 @@ export default function PostForm({ post }) {
                     label="Title :"
                     placeholder="Title"
                     className="mb-4"
-                    {...register("title", { required: true })}
+                    aria-invalid={Boolean(errors.title)}
+                    {...register("title", {
+                        validate: (value) => Boolean(value?.trim()) || "Title is required.",
+                    })}
                 />
-                <Input
-                    label="Author :"
-                    placeholder="Author"
-                    className="mb-4"
-                    {...register("authorName", { required: true })}
-                />
+                {errors.title && <p className="-mt-3 mb-4 px-1 text-sm text-danger" role="alert">{errors.title.message}</p>}
                 <Input
                     label="Slug :"
                     placeholder="Slug"
                     className="mb-4"
-                    {...register("slug", { required: true })}
+                    aria-invalid={Boolean(errors.slug)}
+                    {...register("slug", {
+                        validate: (value) => (
+                            value?.trim()
+                                ? value.length <= 36 || "Slug must be 36 characters or fewer."
+                                : "Slug is required."
+                        ),
+                    })}
                     onInput={(e) => {
                         setValue("slug", slugTransform(e.currentTarget.value), { shouldValidate: true });
                     }}
                 />
+                {errors.slug && <p className="-mt-3 mb-4 px-1 text-sm text-danger" role="alert">{errors.slug.message}</p>}
 
 
-                <RTE label="Content :" name="content" control={control} defaultValue={getValues("content")} />
+                <RTE
+                    label="Content :"
+                    name="content"
+                    control={control}
+                    defaultValue={getValues("content")}
+                    rules={{
+                        validate: (value) => (
+                            value?.replace(/<[^>]*>/g, "").replace(/&nbsp;/gi, " ").trim()
+                                ? true
+                                : "Content is required."
+                        ),
+                    }}
+                    error={errors.content?.message}
+                />
             </div>
             <div className="w-full px-0 lg:w-1/3 lg:px-2">
                 <Input
@@ -114,8 +133,10 @@ export default function PostForm({ post }) {
                     type="file"
                     className="mb-4"
                     accept="image/png, image/jpg, image/jpeg, image/gif"
-                    {...register("image", { required: !post })}
+                    aria-invalid={Boolean(errors.image)}
+                    {...register("image", { required: post ? false : "Featured image is required." })}
                 />
+                {errors.image && <p className="-mt-3 mb-4 px-1 text-sm text-danger" role="alert">{errors.image.message}</p>}
                 {post && (
                     <div className="w-full mb-4">
                         <img
@@ -129,10 +150,17 @@ export default function PostForm({ post }) {
                     options={["active", "inactive"]}
                     label="Status"
                     className="mb-4"
-                    {...register("status", { required: true })}
+                    aria-invalid={Boolean(errors.status)}
+                    {...register("status", { required: "Status is required." })}
                 />
-                <Button type="submit" bgColor={post ? "bg-canopy" : undefined} className="w-full">
-                    {post ? "Update" : "Submit"}
+                {errors.status && <p className="-mt-3 mb-4 px-1 text-sm text-danger" role="alert">{errors.status.message}</p>}
+                {submitError && (
+                    <p className="mb-3 text-sm text-danger" role="alert">
+                        {submitError}
+                    </p>
+                )}
+                <Button type="submit" bgColor={post ? "bg-canopy" : undefined} className="w-full" disabled={isSubmitting}>
+                    {isSubmitting ? "Saving..." : post ? "Update" : "Submit"}
                 </Button>
             </div>
         </form>

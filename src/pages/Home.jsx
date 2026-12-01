@@ -1,28 +1,56 @@
-import React, { useState, useEffect } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import { Container, PostCard } from "../components";
 import dbservice from "../appwrite/configDb";
 import { Link } from "react-router-dom";
 import { HiOutlinePlus } from "react-icons/hi2";
-import { m, useReducedMotion } from "framer-motion";
+import { useReducedMotion } from "framer-motion";
+import { Query } from "appwrite";
+
+const PAGE_SIZE = 10;
+const features = [
+  {
+    icon: "✍️",
+    title: "Create posts",
+    description: "Write and publish your stories.",
+  },
+  {
+    icon: "📖",
+    title: "Read stories",
+    description: "Discover perspectives from others.",
+  },
+  {
+    icon: "🚀",
+    title: "Share ideas",
+    description: "Put your thoughts out into the world.",
+  },
+  {
+    icon: "🌍",
+    title: "Connect",
+    description: "Join readers and writers.",
+  },
+];
 
 function Home() {
-  const [posts, setPosts] = useState([]);
   const authStatus = useSelector((state) => state.auth.status);
   const prefersReducedMotion = useReducedMotion();
-
-  useEffect(() => {
-    if (!authStatus) {
-      setPosts([]);
-      return;
-    }
-
-    dbservice.getPosts().then((posts) => {
-      if (posts) {
-        setPosts(posts.documents);
-      }
-    });
-  }, [authStatus]);
+  const renderFeatureCards = (duplicate = false) => features.map((feature) => (
+    <article
+      key={`${feature.title}-${duplicate ? "duplicate" : "original"}`}
+      aria-hidden={duplicate || undefined}
+      className="w-64 shrink-0 rounded-2xl border border-line bg-white p-5 text-left shadow-sm transition-shadow duration-200 hover:shadow-md sm:w-72"
+    >
+      <div className="mb-3 text-3xl" aria-hidden="true">
+        {feature.icon}
+      </div>
+      <h2 className="mb-2 font-semibold text-canopy">
+        {feature.title}
+      </h2>
+      <p className="text-sm leading-6 text-ink-soft">
+        {feature.description}
+      </p>
+    </article>
+  ));
 
   if (!authStatus) {
     return (
@@ -54,9 +82,9 @@ function Home() {
               <Link
                 to="/signup"
                 aria-label="Sign up and start writing"
-                className="group mt-6 inline-flex flex-col items-center gap-2 rounded-2xl px-5 py-2 transition-transform duration-200 hover:-translate-y-1 focus-visible:outline-white"
+                className="group mt-6 inline-flex flex-col items-center gap-2 rounded-2xl px-5 py-2 transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline-white"
               >
-                <span className="grid h-20 w-20 place-items-center rounded-full bg-white text-canopy shadow-lg shadow-black/20 transition duration-200 group-hover:scale-105 group-hover:bg-mist sm:h-24 sm:w-24">
+                <span className="grid h-20 w-20 place-items-center rounded-full bg-white text-canopy shadow-lg shadow-black/20 transition duration-200 group-hover:scale-[1.02] group-hover:bg-mist sm:h-24 sm:w-24">
                   <HiOutlinePlus
                     aria-hidden="true"
                     className="h-12 w-12 sm:h-14 sm:w-14"
@@ -69,62 +97,107 @@ function Home() {
             </div>
           </section>
 
-          <m.section
-            aria-label="MyBlog features"
-            className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
-          >
-            {[
-              {
-                icon: "✍️",
-                title: "Create posts",
-                description: "Write and publish your stories.",
-              },
-              {
-                icon: "📖",
-                title: "Read stories",
-                description: "Discover perspectives from others.",
-              },
-              {
-                icon: "🚀",
-                title: "Share ideas",
-                description: "Put your thoughts out into the world.",
-              },
-              {
-                icon: "🌍",
-                title: "Connect",
-                description: "Join readers and writers.",
-              },
-            ].map((feature, index) => (
-              <m.article
-                key={feature.title}
-                initial={{ opacity: 0, y: prefersReducedMotion ? 0 : 8 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.15 }}
-                transition={{
-                  duration: prefersReducedMotion ? 0 : 0.4,
-                  delay: prefersReducedMotion ? 0 : index * 0.07,
-                  ease: "easeOut",
-                }}
-                className="rounded-2xl border border-line bg-white p-5 text-left shadow-sm transition duration-300 hover:shadow-lift"
-              >
-                <div className="mb-3 text-3xl" aria-hidden="true">
-                  {feature.icon}
+          <section aria-label="MyBlog features" className="mt-6">
+            {prefersReducedMotion ? (
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                {renderFeatureCards()}
+              </div>
+            ) : (
+              <div className="feature-marquee">
+                <div className="feature-marquee-track">
+                  <div className="feature-marquee-group">
+                    {renderFeatureCards()}
+                  </div>
+                  <div className="feature-marquee-group" aria-hidden="true">
+                    {renderFeatureCards(true)}
+                  </div>
                 </div>
-                <h2 className="mb-2 font-semibold text-canopy">
-                  {feature.title}
-                </h2>
-                <p className="text-sm leading-6 text-ink-soft">
-                  {feature.description}
-                </p>
-              </m.article>
-            ))}
-          </m.section>
+              </div>
+            )}
+          </section>
         </Container>
       </div>
     );
   }
 
-  if (posts.length === 0) {
+  return <AuthenticatedFeed />;
+}
+
+function AuthenticatedFeed() {
+  const [posts, setPosts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [hasMore, setHasMore] = useState(true);
+  const [error, setError] = useState("");
+  const sentinelRef = useRef(null);
+  const offsetRef = useRef(0);
+  const loadingRef = useRef(false);
+  const requestIdRef = useRef(0);
+
+  const loadMore = useCallback(async () => {
+    if (loadingRef.current || !hasMore) return;
+
+    loadingRef.current = true;
+    setLoading(true);
+    setError("");
+    const requestId = ++requestIdRef.current;
+    const offset = offsetRef.current;
+
+    try {
+      const result = await dbservice.getPosts([
+        Query.equal("status", "active"),
+        Query.orderDesc("$createdAt"),
+        Query.limit(PAGE_SIZE),
+        Query.offset(offset),
+      ]);
+
+      if (!result) {
+        throw new Error("Unable to load posts.");
+      }
+
+      if (requestId === requestIdRef.current) {
+        setPosts((currentPosts) => [...currentPosts, ...result.documents]);
+        offsetRef.current += result.documents.length;
+        setHasMore(result.documents.length === PAGE_SIZE);
+      }
+    } catch {
+      if (requestId === requestIdRef.current) {
+        setError("Posts couldn’t be loaded. Please try again.");
+      }
+    } finally {
+      if (requestId === requestIdRef.current) {
+        loadingRef.current = false;
+        setLoading(false);
+      }
+    }
+  }, [hasMore]);
+
+  useEffect(() => {
+    loadMore();
+  }, [loadMore]);
+
+  useEffect(() => () => {
+    requestIdRef.current += 1;
+    loadingRef.current = false;
+  }, []);
+
+  useEffect(() => {
+    const sentinel = sentinelRef.current;
+    if (!hasMore || loading || error || !sentinel) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          loadMore();
+        }
+      },
+      { rootMargin: "400px" }
+    );
+
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [error, hasMore, loadMore, loading]);
+
+  if (posts.length === 0 && !loading && !error) {
     return (
       <div className="w-full py-8 mt-4 text-center">
         <Container>
@@ -143,12 +216,33 @@ function Home() {
   return (
     <div className="w-full py-8">
       <Container>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="mx-auto max-w-md space-y-8">
           {posts.map((post) => (
-            <div key={post.$id} className="w-full">
-              <PostCard {...post} />
-            </div>
+            <PostCard key={post.$id} {...post} feed />
           ))}
+          {loading && (
+            <p className="py-4 text-center text-sm text-ink-soft" role="status">
+              Loading posts...
+            </p>
+          )}
+          {error && (
+            <div className="rounded-xl border border-line bg-white p-5 text-center" role="alert">
+              <p className="text-sm text-ink-soft">{error}</p>
+              <button
+                type="button"
+                onClick={loadMore}
+                className="mt-3 rounded-lg bg-canopy px-4 py-2 text-sm font-medium text-white transition hover:bg-canopy-dark"
+              >
+                Try again
+              </button>
+            </div>
+          )}
+          {!hasMore && posts.length > 0 && (
+            <p className="py-4 text-center text-sm text-ink-soft">
+              You’re all caught up.
+            </p>
+          )}
+          <div ref={sentinelRef} aria-hidden="true" className="h-px" />
         </div>
       </Container>
     </div>

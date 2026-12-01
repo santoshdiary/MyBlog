@@ -47,6 +47,10 @@ export class AuthService {
         return null; // return when account not found
     }
 
+    async updateName(name) {
+        return await this.account.updateName(name);
+    }
+
     async logOut() {
         try {
             await this.account.deleteSessions() // logout froma all browser

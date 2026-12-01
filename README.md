@@ -29,7 +29,12 @@ A modern, responsive full-stack blogging platform where users can create, edit, 
 - 🖼️ Upload featured images for posts
 - 📝 Rich Text Editor using TinyMCE
 - 📖 Read blogs from all users
+- ❤️ Like and save posts
+- 🔖 Browse saved posts from the navigation
 - 👤 Dashboard showing user's own posts
+- 🪪 Editable user profiles with profile photos and bios
+- 🔎 Search posts and users, and explore author profiles
+- 📰 Browse published posts on user profiles
 - 🔍 Clean and responsive UI
 - 📱 Mobile-friendly design
 - ⚡ Fast loading with Vite
@@ -126,7 +131,16 @@ VITE_APPWRITE_PROJECT_ID=your_project_id
 VITE_APPWRITE_DATABASE_ID=your_database_id
 VITE_APPWRITE_COLLECTION_ID=your_collection_id
 VITE_APPWRITE_BUCKET_ID=your_bucket_id
+VITE_APPWRITE_LIKES_COLLECTION_ID=your_likes_collection_id
+VITE_APPWRITE_SAVED_COLLECTION_ID=your_saved_collection_id
+VITE_APPWRITE_PROFILE_COLLECTION_ID=your_profile_collection_id
 ```
+
+Create Likes and Saves collections with string attributes `articleId` and `userId`. Add an `articleId` index for Like counts, a `userId` index to the Saves collection, and a unique composite index on (`articleId`, `userId`) in both collections. Enable document security and grant authenticated users collection-level create access. Like documents are readable by anyone and deletable only by their creator; Save documents are readable and deletable only by their creator. The app applies these document permissions when creating interaction records.
+
+Create a Profile collection with string attributes `userId`, `user_name`, `bio`, and `profile_img`, plus a `userId` index and a full-text index on `user_name`. Enable document security and allow authenticated users to create documents. Profile documents are publicly readable so author avatars can appear on posts; only the owner can edit or delete their document. Public reads also expose each profile's `userId`, `user_name`, and `bio`. The `profile_img` value stores the file ID of the profile photo uploaded to the configured Storage bucket. Ensure the bucket allows authenticated uploads and that its read permissions allow profile photos to be displayed. Existing users should open their profile once to populate an empty `user_name` from Auth and apply public-read permission.
+
+The Posts collection must include a string `userId` attribute containing the author's Appwrite Auth user ID. Add an index covering `userId`, `status`, and `$createdAt` so public profile post listings can filter active posts and sort by creation date. Add a full-text index on `title` in the Posts collection for global post search. Global search queries active posts by title and profiles by `user_name`.
 
 Run the development server
 
@@ -170,10 +184,8 @@ During this project, I gained practical experience with:
 
 - ❤️ Like and reaction system
 - 💬 Comment functionality
-- 🔎 Search blogs
 - 🏷️ Categories and tags
 - 📚 Bookmark posts
-- 👤 User profile page
 - 🌙 Dark mode
 - 📊 Blog analytics
 - 📄 Pagination / Infinite scrolling

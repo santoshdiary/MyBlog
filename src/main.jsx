@@ -8,6 +8,7 @@ import { createBrowserRouter, RouterProvider } from 'react-router-dom'
 import { AuthLayout, Login } from './components/index.js'
 import Home from './pages/Home.jsx' 
 import MyPosts from './pages/MyPost.jsx'
+import SavedPosts from './pages/SavedPosts.jsx'
 
 import AddPost from "./pages/AddPost.jsx";
 import Signup from './pages/Signup.jsx'
@@ -15,6 +16,10 @@ import EditPost from "./pages/EditPost.jsx";
 import Post from "./pages/Post.jsx";
 import AllPosts from "./pages/AllPost.jsx";
 import About from './pages/About.jsx'
+import Profile from './pages/Profile.jsx'
+
+const savedTheme = localStorage.getItem("myblog-theme");
+document.documentElement.classList.toggle("dark", savedTheme !== "light");
 
 const router = createBrowserRouter([
     {
@@ -71,7 +76,27 @@ const router = createBrowserRouter([
             {
                 path: "/my-posts",
                 element: <MyPosts />
-            }
+            },
+            {
+                path: "/saved-posts",
+                element: (
+                    <AuthLayout authentication>
+                        <SavedPosts />
+                    </AuthLayout>
+                ),
+            },
+            {
+                path: "/profile",
+                element: (
+                    <AuthLayout authentication>
+                        <Profile />
+                    </AuthLayout>
+                ),
+            },
+            {
+                path: "/profile/:userId",
+                element: <Profile />,
+            },
         ],
     },
 ])

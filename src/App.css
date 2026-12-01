@@ -119,3 +119,30 @@
   color: var(--color-canopy);
   font-weight: 600;
 }
+
+.feature-marquee {
+  overflow: hidden;
+}
+
+.feature-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: feature-marquee-scroll 22s linear infinite;
+}
+
+.feature-marquee-group {
+  display: flex;
+  gap: 1rem;
+  padding-right: 1rem;
+}
+
+.feature-marquee:hover .feature-marquee-track,
+.feature-marquee:focus-within .feature-marquee-track {
+  animation-play-state: paused;
+}
+
+@keyframes feature-marquee-scroll {
+  to {
+    transform: translateX(-50%);
+  }
+}
