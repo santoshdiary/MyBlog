@@ -133,13 +133,13 @@ export default function About() {
         </div>
 
         {/* CTA */}
-        <div className="rounded-2xl bg-canopy px-8 py-14 text-center text-white">
+        <div className="rounded-2xl bg-canopy px-8 py-14 text-center text-on-accent">
 
           <h2 className="text-3xl font-bold">
             Ready to Share Your Story?
           </h2>
 
-          <p className="mx-auto mt-4 max-w-2xl text-white/80">
+          <p className="mx-auto mt-4 max-w-2xl text-on-accent/80">
             Join MyBlog today and start publishing your ideas for the world to
             discover.
           </p>

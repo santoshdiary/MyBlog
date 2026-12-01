@@ -228,7 +228,7 @@ function Profile() {
                     )}
                 </div>
 
-                <div className="rounded-2xl border border-line bg-paper p-5 shadow-soft sm:p-8">
+                <div className="rounded-2xl border border-line bg-surface p-5 shadow-soft sm:p-8">
                     {loading ? (
                         <p className="py-8 text-center text-sm text-ink-soft" role="status">
                             Loading profile...
@@ -294,7 +294,7 @@ function Profile() {
                                             maxLength={500}
                                             rows={4}
                                             placeholder="Write a little about yourself"
-                                            className="w-full resize-y rounded-lg border border-line bg-paper px-3 py-2 text-ink outline-none duration-200 focus:border-leaf focus:bg-white focus:ring-2 focus:ring-leaf/30"
+                                            className="w-full resize-y rounded-lg border border-line bg-mist px-3 py-2 text-ink outline-none duration-200 focus:border-leaf focus:bg-white focus:ring-2 focus:ring-leaf/30"
                                         />
                                         <p className="mt-1 text-right text-xs text-ink-soft">
                                             {bio.length}/500

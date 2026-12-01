@@ -12,7 +12,7 @@
 .browser-css h3,
 .browser-css h4 {
   font-family: var(--font-display);
-  color: var(--color-canopy);
+  color: var(--color-ink);
   font-weight: 700;
   margin-top: 1.75em;
   margin-bottom: 0.6em;
@@ -124,6 +124,14 @@
   overflow: hidden;
 }
 
+.guest-home-hero {
+  background: linear-gradient(
+    to bottom right,
+    var(--color-hero-gradient-start),
+    var(--color-hero-gradient-end)
+  );
+}
+
 .feature-marquee-track {
   display: flex;
   width: max-content;
@@ -137,12 +145,12 @@
 }
 
 .dark .guest-home-cta-circle {
-  background-color: #fff;
-  color: #1b5e20;
+  background-color: #12151f;
+  color: var(--color-canopy);
 }
 
 .dark .guest-home-cta:hover .guest-home-cta-circle {
-  background-color: #e8f5e9;
+  background-color: var(--color-mist);
 }
 
 .feature-marquee:hover .feature-marquee-track,

@@ -4,7 +4,7 @@ const Button = ({
     children,
     type = 'button',
     bgColor = 'bg-leaf',
-    textColor = 'text-white',
+    textColor = 'text-on-accent',
     className = '',
     ...props
 }) => {

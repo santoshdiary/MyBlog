@@ -24,7 +24,7 @@ function Input(
         ref={ref}
         {...props}
         className={`
-          w-full rounded-lg border border-line bg-paper px-3 py-2
+          w-full rounded-lg border border-line bg-mist px-3 py-2
           text-ink outline-none duration-200
           focus:border-leaf focus:bg-white focus:ring-2 focus:ring-leaf/30 ${className}
         `}

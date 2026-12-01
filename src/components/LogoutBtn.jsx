@@ -23,7 +23,7 @@ function LogoutBtn({ compact = false }) {
        <button
   onClick={logoutHandler}
   aria-label={compact ? "Logout" : undefined}
-  className={compact ? "mx-auto flex h-11 w-11 shrink-0 items-center justify-center gap-3 rounded-xl text-mist/70 transition hover:bg-white/10 hover:text-white lg:group-hover/sidebar:mx-0 lg:group-hover/sidebar:w-full lg:group-hover/sidebar:justify-start lg:group-hover/sidebar:px-2" : `
+  className={compact ? "mx-auto flex h-11 w-11 shrink-0 items-center justify-center gap-3 rounded-xl text-ink-soft transition hover:bg-mist hover:text-ink lg:group-hover/sidebar:mx-0 lg:group-hover/sidebar:w-full lg:group-hover/sidebar:justify-start lg:group-hover/sidebar:px-2" : `
     rounded-lg
     bg-red-500
     px-5

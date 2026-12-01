@@ -2,32 +2,37 @@
 @import "tailwindcss";
 
 /* ==========================================================================
-   Theme tokens — "Fresh Canopy" palette (colorhunt.co/palette/e8f5e9a5d6a766bb6a1b5e20)
-   Four brand greens, light -> dark, plus a small set of supporting neutrals
-   derived from them so the whole app reads as one uniform system.
+   Theme tokens matched to the shared portfolio's light and dark palettes.
    Because these are declared under --color-*, Tailwind v4 auto-generates
    utilities: bg-mist, text-canopy, border-leaf, ring-sprout, etc.
    ========================================================================== */
 @theme {
-  /* brand greens (from the palette, light to dark) */
-  --color-mist: #e8f5e9;      /* palest tint — page surfaces, soft chips */
-  --color-sprout: #a5d6a7;    /* light green — borders, hover fills, dividers */
-  --color-leaf: #66bb6a;      /* mid green — primary actions, links, focus */
-  --color-canopy: #1b5e20;    /* deep green — headers, headings, emphasis */
+  --color-bg: #f7f8fc;
+  --color-bg-alt: #eff2fa;
+  --color-surface: #ffffff;
+  --color-surface-2: #f3f5fb;
+  --color-accent: #0e8f89;
+  --color-accent2: #0e8f89;
+  --color-accent-bright: #2dd4ce;
+  --color-hero-gradient-start: #3654d6;
+  --color-hero-gradient-end: #0e8f89;
+  --color-hero-foreground: #f7f8fc;
+  --color-accent-dim: #c5e5e2;
+  --color-accent-soft: rgba(14, 143, 137, 0.08);
+  --color-mist: var(--color-surface-2);
+  --color-sprout: var(--color-accent-dim);
+  --color-leaf: var(--color-accent);
+  --color-canopy: var(--color-accent);
+  --color-leaf-dark: var(--color-accent2);
+  --color-canopy-dark: var(--color-accent-dim);
+  --color-canopy-deep: #10131c;
+  --color-paper: var(--color-bg);
+  --color-ink: #10131c;
+  --color-ink-soft: #5a6275;
+  --color-line: #e1e5f0;
+  --color-on-accent: #ffffff;
 
-  /* derived shades, kept in-family for depth & states */
-  --color-leaf-dark: #4e9950;
-  --color-canopy-dark: #123f16;
-  --color-canopy-deep: #0c2b0f;
-
-  /* neutrals tuned warm/green rather than flat gray, so nothing feels bolted-on */
-  --color-paper: #fbfdf9;
-  --color-ink: #122317;
-  --color-ink-soft: #4b5f4f;
-  --color-line: #dcece0;
-
-  /* semantic accent for destructive actions — intentionally outside the green
-     family so delete/danger stays legible against a green UI */
+  /* Keep destructive actions distinct from the teal brand palette */
   --color-danger: #c0392b;
   --color-danger-dark: #9a2e21;
 
@@ -35,9 +40,8 @@
   --font-display: "Sora", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
 
-  /* signature tinted shadow instead of default flat gray */
-  --shadow-soft: 0 10px 30px -12px rgb(27 94 32 / 0.28);
-  --shadow-lift: 0 20px 45px -18px rgb(18 63 22 / 0.35);
+  --shadow-soft: 0 10px 30px -12px rgb(16 19 28 / 0.12);
+  --shadow-lift: 0 20px 45px -18px rgb(16 19 28 / 0.18);
 }
 
 /* ==========================================================================
@@ -47,26 +51,28 @@ html {
   scroll-behavior: smooth;
 }
 
-body {
-  font-family: var(--font-sans);
-  background-color: var(--color-paper);
-  color: var(--color-ink);
-  -webkit-font-smoothing: antialiased;
-}
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    -webkit-font-smoothing: antialiased;
+  }
 
-h1,
-h2,
-h3,
-h4,
-h5,
-h6 {
-  font-family: var(--font-display);
-  color: var(--color-canopy);
-  letter-spacing: -0.01em;
-}
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-display);
+    color: var(--color-ink);
+    letter-spacing: -0.01em;
+  }
 
-a {
-  color: inherit;
+  a {
+    color: inherit;
+  }
 }
 
 ::selection {
@@ -103,69 +109,60 @@ a {
 
 .dark {
   color-scheme: dark;
-  --color-mist: #1b2a20;
-  --color-sprout: #8fc995;
-  --color-leaf: #66bb6a;
-  --color-canopy: #174923;
-  --color-leaf-dark: #377c40;
-  --color-canopy-dark: #123b1c;
-  --color-canopy-deep: #0c2512;
-  --color-paper: #101713;
-  --color-ink: #e4ece6;
-  --color-ink-soft: #a8b7ac;
-  --color-line: #2b3d31;
+  --color-bg: #0a0c12;
+  --color-bg-alt: #0d1018;
+  --color-surface: #12151f;
+  --color-surface-2: #171c2a;
+  --color-accent: #0e8f89;
+  --color-accent2: #2dd4ce;
+  --color-hero-gradient-start: #5b7fff;
+  --color-hero-gradient-end: #2dd4ce;
+  --color-hero-foreground: #060810;
+  --color-accent-dim: #203f40;
+  --color-accent-soft: rgba(14, 143, 137, 0.16);
+  --color-canopy-deep: #060810;
+  --color-ink: #edf1fa;
+  --color-ink-soft: #8b93ab;
+  --color-line: #212739;
+  --color-on-accent: #ffffff;
   --shadow-soft: 0 10px 30px -12px rgb(0 0 0 / 0.42);
   --shadow-lift: 0 20px 45px -18px rgb(0 0 0 / 0.58);
 }
 
-.dark body {
-  background-color: var(--color-paper);
-  color: var(--color-ink);
-}
-
-.dark h1,
-.dark h2,
-.dark h3,
-.dark h4,
-.dark h5,
-.dark h6 {
-  color: #b4ddb8;
-}
-
 .dark .bg-white {
-  background-color: #18221c;
+  background-color: var(--color-surface);
 }
 
 .dark .bg-gray-100 {
-  background-color: #202c25;
+  background-color: var(--color-surface-2);
 }
 
 .dark .border-gray-200 {
-  border-color: #34483a;
+  border-color: var(--color-line);
 }
 
 .dark .text-gray-900 {
-  color: #e5eee7;
+  color: var(--color-ink);
 }
 
 .dark .text-gray-600 {
-  color: #b2c0b5;
+  color: var(--color-ink-soft);
 }
 
 .dark .text-gray-500 {
-  color: #98a99c;
+  color: var(--color-ink-soft);
 }
 
 .dark .text-gray-400 {
-  color: #839488;
+  color: var(--color-ink-soft);
 }
 
 .dark .text-canopy {
-  color: #b4ddb8;
+  color: var(--color-accent);
 }
 
 .dark .text-leaf-dark {
-  color: #91d19a;
+  color: var(--color-accent2);
 }
 
 .dark .bg-red-500 {
@@ -176,17 +173,3 @@ a {
   background-color: #c23e3e;
 }
 
-.dark footer {
-  --color-mist: #e7f0e9;
-  --color-sprout: #a5d6a7;
-}
-
-@media (min-width: 1024px) {
-  .dark header nav ul button {
-    color: #d7e6da;
-  }
-
-  .dark header nav ul button:hover {
-    color: #f2f8f3;
-  }
-}

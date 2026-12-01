@@ -50,8 +50,8 @@ export default function RTE({ name, control, label, defaultValue = "", rules, er
             toolbar:
             "undo redo | blocks | image | bold italic forecolor | alignleft aligncenter bold italic forecolor | alignleft aligncenter alignright alignjustify | bullist numlist outdent indent |removeformat | help",
             content_style: darkMode
-              ? "body { background-color:#101713; color:#e4ece6; font-family:Inter,Helvetica,Arial,sans-serif; font-size:14px }"
-              : "body { background-color:#ffffff; color:#122317; font-family:Inter,Helvetica,Arial,sans-serif; font-size:14px }"
+              ? "body { background-color:#12151f; color:#edf1fa; font-family:Inter,Helvetica,Arial,sans-serif; font-size:14px }"
+              : "body { background-color:#ffffff; color:#10131c; font-family:Inter,Helvetica,Arial,sans-serif; font-size:14px }"
         }}
         onEditorChange={onChange}
         />

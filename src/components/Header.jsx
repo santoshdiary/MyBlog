@@ -85,7 +85,7 @@ function Header({ darkMode, onToggleTheme, searchOpen, onToggleSearch, onCloseSe
     };
 
     return (
-        <header className="group/sidebar fixed left-0 top-0 z-50 w-full border-b border-canopy-dark/30 bg-canopy/95 backdrop-blur-md lg:h-screen lg:w-20 lg:border-b-0 lg:border-r lg:transition-[width] lg:duration-300 lg:ease-in-out lg:hover:w-64">
+        <header className="group/sidebar fixed left-0 top-0 z-50 w-full border-b border-line bg-bg-alt/95 backdrop-blur-md lg:h-screen lg:w-20 lg:border-b-0 lg:border-r lg:transition-[width] lg:duration-300 lg:ease-in-out lg:hover:w-64">
             <nav className="mx-auto flex h-14 max-w-7xl items-center justify-between px-4 lg:mx-0 lg:h-full lg:max-w-none lg:flex-col lg:items-stretch lg:justify-start lg:px-2 lg:py-8">
                 <ul className="hidden items-center gap-7 lg:flex lg:flex-1 lg:flex-col lg:items-stretch lg:gap-2">
 
@@ -105,19 +105,21 @@ function Header({ darkMode, onToggleTheme, searchOpen, onToggleSearch, onCloseSe
                             <li key={item.name}>
                                 <button
                                     type="button"
+                                    disabled={isSearch && !authStatus}
+                                    title={isSearch && !authStatus ? "Sign in to search" : undefined}
                                     onClick={() => isSearch ? onToggleSearch() : handleNavigate(item.slug)}
                                     aria-pressed={isSearch ? searchOpen : undefined}
-                                    className={`flex h-11 w-full items-center justify-center gap-3 rounded-xl px-2 text-left text-sm font-medium transition-colors duration-200 lg:group-hover/sidebar:justify-start ${
+                                    className={`flex h-11 w-full items-center justify-center gap-3 rounded-xl px-2 text-left text-sm font-medium transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-50 lg:group-hover/sidebar:justify-start ${
                                         isCreatePost
-                                            ? "text-mist/80 hover:bg-white/10 hover:text-white"
+                                            ? "text-canopy hover:bg-mist"
                                             : isActive
-                                              ? "bg-white/10 text-white"
-                                              : "text-mist/70 hover:bg-white/10 hover:text-white"
+                                              ? "bg-accent-soft text-canopy"
+                                              : "text-ink-soft hover:bg-mist hover:text-canopy"
                                     }`}
                                 >
                                     <span className={`grid shrink-0 place-items-center ${
                                         isCreatePost
-                                            ? "h-9 w-9 rounded-lg bg-sprout text-canopy-deep"
+                                            ? "h-9 w-9 rounded-lg bg-sprout text-ink"
                                             : "h-11 w-11 rounded-xl"
                                     }`}>
                                         <item.icon className="h-7 w-7" />
@@ -135,7 +137,7 @@ function Header({ darkMode, onToggleTheme, searchOpen, onToggleSearch, onCloseSe
                             type="button"
                             onClick={onToggleTheme}
                             aria-label={`Switch to ${darkMode ? "light" : "dark"} mode`}
-                            className="flex h-11 w-full items-center justify-center gap-3 rounded-xl px-2 text-mist/70 transition-colors hover:bg-white/10 hover:text-white lg:group-hover/sidebar:justify-start"
+                            className="flex h-11 w-full items-center justify-center gap-3 rounded-xl px-2 text-ink-soft transition-colors hover:bg-mist hover:text-canopy lg:group-hover/sidebar:justify-start"
                         >
                             <span className="grid h-11 w-11 shrink-0 place-items-center">
                                 {darkMode ? (
@@ -157,8 +159,8 @@ function Header({ darkMode, onToggleTheme, searchOpen, onToggleSearch, onCloseSe
                                 aria-current={isProfileActive ? "page" : undefined}
                                 className={`flex h-11 w-full items-center justify-center gap-3 rounded-xl px-2 text-left text-sm font-medium transition-colors duration-200 lg:group-hover/sidebar:justify-start ${
                                     isProfileActive
-                                        ? "bg-white/10 text-white"
-                                        : "text-mist/70 hover:bg-white/10 hover:text-white"
+                                        ? "bg-accent-soft text-canopy"
+                                        : "text-ink-soft hover:bg-mist hover:text-canopy"
                                 }`}
                             >
                                 <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl">
@@ -179,7 +181,7 @@ function Header({ darkMode, onToggleTheme, searchOpen, onToggleSearch, onCloseSe
                     aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
                     aria-expanded={menuOpen}
                     aria-controls="mobile-navigation"
-                    className="ml-auto rounded-lg p-1.5 text-white transition hover:bg-white/10 lg:hidden"
+                    className="ml-auto rounded-lg p-1.5 text-ink transition hover:bg-mist lg:hidden"
                 >
                     {menuOpen ? (
                         <HiOutlineXMark className="h-7 w-7" />
@@ -192,7 +194,7 @@ function Header({ darkMode, onToggleTheme, searchOpen, onToggleSearch, onCloseSe
 
             <div
                 id="mobile-navigation"
-                className={`overflow-hidden border-t border-white/10 bg-canopy shadow-lg transition-[max-height,opacity,transform] duration-300 ease-out lg:hidden ${
+                className={`overflow-hidden border-t border-line bg-bg-alt shadow-lg transition-[max-height,opacity,transform] duration-300 ease-out lg:hidden ${
                     menuOpen
                         ? "max-h-[80vh] translate-y-0 opacity-100"
                         : "pointer-events-none max-h-0 -translate-y-2 opacity-0"
@@ -217,15 +219,15 @@ function Header({ darkMode, onToggleTheme, searchOpen, onToggleSearch, onCloseSe
                                     onClick={() => handleNavigate(item.slug)}
                                     className={`flex h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-medium transition-colors ${
                                         isCreatePost
-                                            ? "text-white/90 hover:bg-white/10"
+                                            ? "text-canopy hover:bg-mist"
                                             : isActive
-                                              ? "bg-white/10 text-white"
-                                              : "text-white/85 hover:bg-white/10 hover:text-white"
+                                              ? "bg-accent-soft text-canopy"
+                                              : "text-ink-soft hover:bg-mist hover:text-canopy"
                                     }`}
                                 >
 
                                     <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg ${
-                                        isCreatePost ? "bg-sprout text-canopy-deep" : ""
+                                        isCreatePost ? "bg-sprout text-ink" : ""
                                     }`}>
                                         <item.icon className="h-5 w-5" />
                                     </span>
@@ -242,7 +244,7 @@ function Header({ darkMode, onToggleTheme, searchOpen, onToggleSearch, onCloseSe
                             type="button"
                             onClick={onToggleTheme}
                             aria-label={`Switch to ${darkMode ? "light" : "dark"} mode`}
-                            className="flex h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-medium text-white/85 transition-colors hover:bg-white/10 hover:text-white"
+                            className="flex h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-medium text-ink-soft transition-colors hover:bg-mist hover:text-ink"
                         >
                             <span className="grid h-9 w-9 shrink-0 place-items-center">
                                 {darkMode ? (
@@ -262,8 +264,8 @@ function Header({ darkMode, onToggleTheme, searchOpen, onToggleSearch, onCloseSe
                                 aria-current={isProfileActive ? "page" : undefined}
                                 className={`flex h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-medium transition-colors ${
                                     isProfileActive
-                                        ? "bg-white/10 text-white"
-                                        : "text-white/85 hover:bg-white/10 hover:text-white"
+                                        ? "bg-accent-soft text-canopy"
+                                        : "text-ink-soft hover:bg-mist hover:text-canopy"
                                 }`}
                             >
                                 <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg">

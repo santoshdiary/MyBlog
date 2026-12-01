@@ -67,7 +67,7 @@ function PostCard({
                         />
                     ) : (
                         <div className="flex h-full flex-col items-center justify-center gap-2 text-ink-soft">
-                            <HiOutlinePhoto className="h-10 w-10 text-gray-400" />
+                            <HiOutlinePhoto className="h-10 w-10 text-ink-soft" />
                             <span className="text-sm">No Image Available</span>
                         </div>
                     )}
@@ -80,7 +80,7 @@ function PostCard({
                         <h2 className="line-clamp-2 text-lg font-bold leading-snug text-canopy sm:text-xl">
                             {title}
                         </h2>
-                        <span className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-green-500 transition-colors hover:text-canopy">
+                        <span className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-leaf transition-colors hover:text-canopy">
                             Read More
                             <HiOutlineArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
                         </span>
@@ -96,7 +96,7 @@ function PostCard({
                             <PostActions key={$id} postId={$id} compact onUnsave={onUnsave} />
                         </div>
                         <div className="flex shrink-0 items-center gap-1 whitespace-nowrap">
-                            <HiOutlineCalendarDays className="h-4 w-4 text-green-500" />
+                            <HiOutlineCalendarDays className="h-4 w-4 text-leaf" />
                             <span>{publishedDate}</span>
                         </div>
                     </div>

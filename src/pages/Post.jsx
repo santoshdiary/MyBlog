@@ -64,7 +64,7 @@ export default function Post() {
         <div className="w-full py-6 sm:py-10">
             <div className="mx-auto w-full max-w-5xl px-4 sm:px-6 lg:px-8">
 
-                <div className="mb-6 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm sm:mb-8">
+                <div className="mb-6 overflow-hidden rounded-2xl border border-line bg-white shadow-sm sm:mb-8">
                     {imageUrl ? (
                         <img
                             src={imageUrl}
@@ -72,14 +72,14 @@ export default function Post() {
                             className="h-56 w-full object-cover sm:h-72 lg:h-96"
                         />
                     ) : (
-                        <div className="flex h-56 items-center justify-center bg-gray-100 text-gray-500 sm:h-72 lg:h-96">
+                        <div className="flex h-56 items-center justify-center bg-mist text-ink-soft sm:h-72 lg:h-96">
                             No image available
                         </div>
                     )}
 
                 </div>
                 <div className="mb-4 flex items-start justify-between gap-3 sm:mb-6">
-                    <h1 className="min-w-0 flex-1 text-2xl font-bold text-gray-900 sm:text-3xl lg:text-4xl">
+                    <h1 className="min-w-0 flex-1 text-2xl font-bold text-ink sm:text-3xl lg:text-4xl">
                         {post.title}
                     </h1>
                     {isAuthor && (
@@ -118,7 +118,7 @@ export default function Post() {
                         <PostActions key={post.$id} postId={post.$id} compact />
                     </div>
                     <div className="flex shrink-0 items-center gap-1 whitespace-nowrap">
-                        <HiOutlineCalendarDays className="h-4 w-4 text-green-500" />
+                        <HiOutlineCalendarDays className="h-4 w-4 text-leaf" />
                         <span>
                             {post.$createdAt
                                 ? new Date(post.$createdAt).toLocaleDateString("en-IN", {

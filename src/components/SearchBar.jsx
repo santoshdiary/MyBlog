@@ -15,6 +15,7 @@ function SearchBar() {
     const searchRef = useRef(null);
     const inputRef = useRef(null);
     const suggestedUsersRequested = useRef(false);
+    const authStatus = useSelector((state) => state.auth.status);
     const currentUserId = useSelector((state) => state.auth.userData?.$id);
     const [query, setQuery] = useState("");
     const [posts, setPosts] = useState([]);
@@ -45,7 +46,7 @@ function SearchBar() {
 
     useEffect(() => {
         const term = query.trim();
-        if (term.length < MIN_SEARCH_LENGTH) return undefined;
+        if (!authStatus || term.length < MIN_SEARCH_LENGTH) return undefined;
 
         let cancelled = false;
         const timeoutId = setTimeout(async () => {
@@ -80,7 +81,7 @@ function SearchBar() {
             cancelled = true;
             clearTimeout(timeoutId);
         };
-    }, [query]);
+    }, [authStatus, query]);
 
     const handleQueryChange = (event) => {
         const nextQuery = event.target.value;
@@ -138,6 +139,7 @@ function SearchBar() {
                     aria-controls="global-search-results"
                     aria-autocomplete="list"
                     autoComplete="off"
+                    disabled={!authStatus}
                     value={query}
                     onChange={handleQueryChange}
                     onFocus={() => {
@@ -148,7 +150,7 @@ function SearchBar() {
                         if (event.key === "Escape") setIsOpen(false);
                     }}
                     placeholder="Search posts or users"
-                    className="h-12 w-full rounded-2xl border border-line/80 bg-paper/95 pl-4 pr-28 text-sm text-ink shadow-lg outline-none backdrop-blur-md transition placeholder:text-ink-soft focus:border-leaf focus:ring-4 focus:ring-leaf/10"
+                    className="h-12 w-full rounded-2xl border border-line/80 bg-mist/95 pl-4 pr-28 text-sm text-ink shadow-lg outline-none backdrop-blur-md transition placeholder:text-ink-soft focus:border-leaf focus:ring-4 focus:ring-leaf/10 disabled:cursor-not-allowed disabled:opacity-60"
                 />
                 {query && (
                     <button
@@ -162,22 +164,23 @@ function SearchBar() {
                 )}
                 <button
                     type="button"
+                    disabled={!authStatus}
                     aria-label="Search"
                     onClick={() => {
                         setIsOpen(true);
                         if (!query.trim()) loadSuggestedUsers();
                     }}
-                    className="absolute right-1.5 top-1/2 inline-flex h-9 -translate-y-1/2 items-center gap-1.5 rounded-xl bg-canopy px-3 text-xs font-semibold text-white transition-colors hover:bg-canopy-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-leaf"
+                    className="absolute right-1.5 top-1/2 inline-flex h-9 -translate-y-1/2 items-center gap-1.5 rounded-xl bg-canopy px-3 text-xs font-semibold text-on-accent transition-colors hover:bg-canopy-dark hover:text-ink dark:hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-leaf disabled:cursor-not-allowed disabled:opacity-60"
                 >
                     <HiOutlineMagnifyingGlass className="h-4 w-4" />
                     <span>Search</span>
                 </button>
             </div>
 
-            {isOpen && (
+            {authStatus && isOpen && (
                 <div
                     id="global-search-results"
-                    className="absolute right-0 mt-2 w-full overflow-hidden rounded-2xl border border-line bg-paper/95 shadow-xl backdrop-blur-md"
+                    className="absolute right-0 mt-2 w-full overflow-hidden rounded-2xl border border-line bg-surface/95 shadow-xl backdrop-blur-md"
                 >
                     {query.trim() ? (
                         <>

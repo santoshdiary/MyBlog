@@ -57,7 +57,7 @@ function Home() {
       <div className="w-full text-center">
         <Container>
           <section
-            className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-canopy-deep via-canopy to-leaf-dark px-6 py-9 text-white shadow-lift sm:px-10 sm:py-12"
+            className="guest-home-hero relative overflow-hidden rounded-3xl px-6 py-9 text-hero-foreground shadow-lift sm:px-10 sm:py-12"
           >
             <div
               aria-hidden="true"
@@ -70,12 +70,11 @@ function Home() {
 
             <div className="relative mx-auto max-w-3xl">
               <h1
-                className="mt-3 text-3xl font-bold leading-tight text-white sm:text-5xl"
-                style={{ color: "#fff" }}
+                className="mt-3 text-3xl font-bold leading-tight text-hero-foreground sm:text-5xl"
               >
                 Your ideas belong here.
               </h1>
-              <p className="mx-auto mt-4 max-w-2xl text-sm leading-6 text-white/85 sm:text-base">
+              <p className="mx-auto mt-4 max-w-2xl text-sm leading-6 text-hero-foreground/85 sm:text-base">
                 Write stories. Find your readers.
               </p>
 
@@ -90,7 +89,7 @@ function Home() {
                     className="h-12 w-12 sm:h-14 sm:w-14"
                   />
                 </span>
-                <span className="text-sm font-bold tracking-wide text-white transition-colors group-hover:text-sprout">
+                <span className="text-sm font-bold tracking-wide text-hero-foreground transition-colors group-hover:text-sprout">
                   Start writing
                 </span>
               </Link>
@@ -231,7 +230,7 @@ function AuthenticatedFeed() {
               <button
                 type="button"
                 onClick={loadMore}
-                className="mt-3 rounded-lg bg-canopy px-4 py-2 text-sm font-medium text-white transition hover:bg-canopy-dark"
+                className="mt-3 rounded-lg bg-canopy px-4 py-2 text-sm font-medium text-on-accent transition hover:bg-canopy-dark hover:text-ink dark:hover:text-ink"
               >
                 Try again
               </button>
