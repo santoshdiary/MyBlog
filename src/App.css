@@ -136,6 +136,15 @@
   padding-right: 1rem;
 }
 
+.dark .guest-home-cta-circle {
+  background-color: #fff;
+  color: #1b5e20;
+}
+
+.dark .guest-home-cta:hover .guest-home-cta-circle {
+  background-color: #e8f5e9;
+}
+
 .feature-marquee:hover .feature-marquee-track,
 .feature-marquee:focus-within .feature-marquee-track {
   animation-play-state: paused;

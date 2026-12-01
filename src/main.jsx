@@ -19,7 +19,7 @@ import About from './pages/About.jsx'
 import Profile from './pages/Profile.jsx'
 
 const savedTheme = localStorage.getItem("myblog-theme");
-document.documentElement.classList.toggle("dark", savedTheme !== "light");
+document.documentElement.classList.toggle("dark", savedTheme === "dark");
 
 const router = createBrowserRouter([
     {

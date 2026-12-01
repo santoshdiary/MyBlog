@@ -75,16 +75,16 @@ function Home() {
               >
                 Your ideas belong here.
               </h1>
-              <p className="mx-auto mt-4 max-w-2xl text-sm leading-6 text-mist sm:text-base">
+              <p className="mx-auto mt-4 max-w-2xl text-sm leading-6 text-white/85 sm:text-base">
                 Write stories. Find your readers.
               </p>
 
               <Link
                 to="/signup"
                 aria-label="Sign up and start writing"
-                className="group mt-6 inline-flex flex-col items-center gap-2 rounded-2xl px-5 py-2 transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline-white"
+                className="guest-home-cta group mt-6 inline-flex flex-col items-center gap-2 rounded-2xl px-5 py-2 transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline-white"
               >
-                <span className="grid h-20 w-20 place-items-center rounded-full bg-white text-canopy shadow-lg shadow-black/20 transition duration-200 group-hover:scale-[1.02] group-hover:bg-mist sm:h-24 sm:w-24">
+                <span className="guest-home-cta-circle grid h-20 w-20 place-items-center rounded-full bg-white text-canopy shadow-lg shadow-black/20 transition duration-200 group-hover:scale-[1.02] group-hover:bg-mist sm:h-24 sm:w-24">
                   <HiOutlinePlus
                     aria-hidden="true"
                     className="h-12 w-12 sm:h-14 sm:w-14"

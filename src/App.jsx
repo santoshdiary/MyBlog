@@ -14,7 +14,7 @@ function App() {
   const [loading, setLoading] = useState(true);
   const [searchOpen, setSearchOpen] = useState(false);
   const [darkMode, setDarkMode] = useState(
-    () => localStorage.getItem("myblog-theme") !== "light"
+    () => localStorage.getItem("myblog-theme") === "dark"
   );
   const dispatch = useDispatch();
   const location = useLocation();

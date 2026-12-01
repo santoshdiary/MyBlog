@@ -1,4 +1,4 @@
-import conf from "../config/config";
+import conf from "../config/config"; //  for fetching backend url and api
 import { Client, Account, ID } from "appwrite";
 
 
