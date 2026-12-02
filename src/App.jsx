@@ -56,7 +56,7 @@ function App() {
             onCloseSearch={() => setSearchOpen(false)}
           />
           {searchOpen && (
-            <div className="fixed right-6 top-4 z-40 hidden w-96 lg:block">
+            <div className="fixed inset-x-3 top-14 z-40 lg:inset-x-auto lg:right-6 lg:top-4 lg:w-96">
               <SearchBar />
             </div>
           )}

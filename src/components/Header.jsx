@@ -34,7 +34,6 @@ function Header({ darkMode, onToggleTheme, searchOpen, onToggleSearch, onCloseSe
             name: "Search",
             icon: HiOutlineMagnifyingGlass,
             action: "search",
-            desktopOnly: true,
             active: true,
         },
         {
@@ -94,19 +93,6 @@ function Header({ darkMode, onToggleTheme, searchOpen, onToggleSearch, onCloseSe
                 <div className="flex items-center gap-1">
                     <button
                         type="button"
-                        onClick={() => handleNavigate("/about")}
-                        aria-current={location.pathname.startsWith("/about") ? "page" : undefined}
-                        className={`flex h-9 items-center gap-1 rounded-full px-2 text-sm transition-colors ${
-                            location.pathname.startsWith("/about")
-                                ? "text-canopy"
-                                : "text-ink-soft hover:bg-mist hover:text-canopy"
-                        }`}
-                    >
-                        <HiOutlineInformationCircle className="h-4 w-4" />
-                        <span>About</span>
-                    </button>
-                    <button
-                        type="button"
                         onClick={onToggleTheme}
                         aria-label={`Switch to ${darkMode ? "light" : "dark"} mode`}
                         className="grid h-9 w-9 place-items-center rounded-full text-ink-soft transition-colors hover:bg-mist hover:text-canopy"
@@ -117,6 +103,34 @@ function Header({ darkMode, onToggleTheme, searchOpen, onToggleSearch, onCloseSe
                             <HiOutlineMoon className="h-5 w-5" />
                         )}
                     </button>
+                    <button
+                        type="button"
+                        onClick={() => handleNavigate("/about")}
+                        aria-label="About"
+                        aria-current={location.pathname.startsWith("/about") ? "page" : undefined}
+                        className={`grid h-9 w-9 place-items-center rounded-full transition-colors ${
+                            location.pathname.startsWith("/about")
+                                ? "text-canopy"
+                                : "text-ink-soft hover:bg-mist hover:text-canopy"
+                        }`}
+                    >
+                        <HiOutlineInformationCircle className="h-5 w-5" />
+                    </button>
+                    {authStatus && (
+                        <button
+                            type="button"
+                            onClick={() => handleNavigate("/profile")}
+                            aria-label="Profile"
+                            aria-current={isProfileActive ? "page" : undefined}
+                            className={`grid h-9 w-9 place-items-center rounded-full transition-colors ${
+                                isProfileActive
+                                    ? "text-canopy"
+                                    : "text-ink-soft hover:bg-mist hover:text-canopy"
+                            }`}
+                        >
+                            <HiOutlineUserCircle className="h-5 w-5" />
+                        </button>
+                    )}
                 </div>
             </div>
             <header className={`${authStatus ? "" : "hidden lg:block "}group/sidebar fixed inset-x-0 bottom-0 z-50 border-t border-line bg-bg-alt/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:inset-x-auto lg:left-0 lg:top-0 lg:bottom-auto lg:h-screen lg:w-20 lg:border-t-0 lg:border-r lg:transition-[width] lg:duration-300 lg:ease-in-out lg:hover:w-64`}>
@@ -213,20 +227,23 @@ function Header({ darkMode, onToggleTheme, searchOpen, onToggleSearch, onCloseSe
 
                     {navItems.map((item) => {
 
-                        if (!item.active || item.desktopOnly || item.slug === "/about") return null;
+                        if (!item.active || item.slug === "/about") return null;
 
-                        const isActive =
-                            item.slug === "/"
-                                ? location.pathname === "/"
-                                : location.pathname.startsWith(item.slug);
+                        const isSearch = item.action === "search";
+                        const isActive = isSearch
+                            ? searchOpen
+                            : item.slug === "/"
+                              ? location.pathname === "/"
+                              : location.pathname.startsWith(item.slug);
                         const isCreatePost = item.slug === "/add-post";
 
                         return (
                             <li key={item.name} className="shrink-0">
                                 <button
                                     type="button"
-                                    onClick={() => handleNavigate(item.slug)}
-                                    aria-current={isActive ? "page" : undefined}
+                                    onClick={() => isSearch ? onToggleSearch() : handleNavigate(item.slug)}
+                                    aria-current={!isSearch && isActive ? "page" : undefined}
+                                    aria-pressed={isSearch ? searchOpen : undefined}
                                     className={`flex min-w-[4.25rem] flex-col items-center gap-0.5 rounded-xl px-2 py-1 text-[10px] font-medium transition-colors ${
                                         isCreatePost
                                             ? "text-canopy"
@@ -241,22 +258,6 @@ function Header({ darkMode, onToggleTheme, searchOpen, onToggleSearch, onCloseSe
                             </li>
                         );
                     })}
-
-                    {authStatus && (
-                        <li className="shrink-0">
-                            <button
-                                type="button"
-                                onClick={() => handleNavigate("/profile")}
-                                aria-current={isProfileActive ? "page" : undefined}
-                                className={`flex min-w-[4.25rem] flex-col items-center gap-0.5 rounded-xl px-2 py-1 text-[10px] font-medium transition-colors ${
-                                    isProfileActive ? "bg-accent-soft text-canopy" : "text-ink-soft"
-                                }`}
-                            >
-                                <HiOutlineUserCircle className="h-5 w-5" />
-                                <span>Profile</span>
-                            </button>
-                        </li>
-                    )}
 
                 </ul>
             </nav>
