@@ -9,9 +9,9 @@ import {
     HiOutlineInformationCircle,
     HiOutlineArrowRightOnRectangle,
     HiOutlineUserPlus,
-    HiOutlineDocumentText,
     HiOutlineBookmark,
     HiOutlinePencilSquare,
+    HiOutlineUsers,
     HiOutlineMoon,
     HiOutlineSun,
 } from "react-icons/hi2";
@@ -44,10 +44,10 @@ function Header({ darkMode, onToggleTheme, searchOpen, onToggleSearch, onCloseSe
             active: authStatus,
         },
         {
-            name: "My Posts",
-            slug: "/my-posts",
-            icon: HiOutlineDocumentText,
-            active: authStatus,
+            name: "Explore",
+            slug: "/explore",
+            icon: HiOutlineUsers,
+            active: true,
         },
         {
             name: "Saved Posts",

@@ -420,6 +420,42 @@ export class DbService {
         }
     }
 
+    async getFollowingUserIds(userId) {
+        if (!userId) {
+            console.error("Appwrite Service :: getFollowingUserIds requires a user ID.");
+            return false;
+        }
+
+        try {
+            const userIds = [];
+            let offset = 0;
+            let result;
+
+            do {
+                result = await this.databases.listDocuments(
+                    conf.appwriteDatabaseId,
+                    conf.appwriteFollowsCollectionId,
+                    [
+                        Query.equal("follower_id", [userId]),
+                        Query.limit(100),
+                        Query.offset(offset),
+                    ]
+                );
+                userIds.push(
+                    ...result.documents
+                        .map((follow) => follow.following_id)
+                        .filter(Boolean)
+                );
+                offset += result.documents.length;
+            } while (result.documents.length === 100);
+
+            return [...new Set(userIds)];
+        } catch (error) {
+            console.error("Appwrite Service :: getFollowingUserIds failed", error);
+            return false;
+        }
+    }
+
     async toggleFollow(followerId, followingId) {
         if (!followerId || !followingId || followerId === followingId) {
             console.error("Appwrite Service :: toggleFollow requires two different user IDs.");

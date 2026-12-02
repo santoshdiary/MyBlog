@@ -17,6 +17,7 @@ import Post from "./pages/Post.jsx";
 import AllPosts from "./pages/AllPost.jsx";
 import About from './pages/About.jsx'
 import Profile from './pages/Profile.jsx'
+import Explore from './pages/Explore.jsx'
 
 const savedTheme = localStorage.getItem("myblog-theme");
 document.documentElement.classList.toggle("dark", savedTheme === "dark");
@@ -76,6 +77,10 @@ const router = createBrowserRouter([
             {
                 path: "/my-posts",
                 element: <MyPosts />
+            },
+            {
+                path: "/explore",
+                element: <Explore />
             },
             {
                 path: "/saved-posts",

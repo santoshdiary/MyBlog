@@ -123,40 +123,125 @@ function Home() {
 }
 
 function AuthenticatedFeed() {
+  const currentUserId = useSelector((state) => state.auth.userData?.$id);
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [initialFeedLoaded, setInitialFeedLoaded] = useState(false);
   const [hasMore, setHasMore] = useState(true);
   const [error, setError] = useState("");
+  const [followingUserIds, setFollowingUserIds] = useState([]);
+  const [followingLoaded, setFollowingLoaded] = useState(false);
+  const [followingRetry, setFollowingRetry] = useState(0);
   const sentinelRef = useRef(null);
-  const offsetRef = useRef(0);
+  const followingOffsetRef = useRef(0);
+  const recentOffsetRef = useRef(0);
+  const followingExhaustedRef = useRef(false);
+  const recentExhaustedRef = useRef(false);
+  const seenPostIdsRef = useRef(new Set());
+  const recentBufferRef = useRef([]);
   const loadingRef = useRef(false);
   const requestIdRef = useRef(0);
 
+  useEffect(() => {
+    let cancelled = false;
+    dbservice.getFollowingUserIds(currentUserId).then((result) => {
+      if (cancelled) return;
+      if (result === false) {
+        setError("Your feed couldn’t be personalized. Please try again.");
+        setLoading(false);
+      } else {
+        setFollowingUserIds(result);
+        setFollowingLoaded(true);
+        setLoading(false);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [currentUserId, followingRetry]);
+
   const loadMore = useCallback(async () => {
-    if (loadingRef.current || !hasMore) return;
+    if (loadingRef.current || !hasMore || !followingLoaded) return;
 
     loadingRef.current = true;
-    setLoading(true);
-    setError("");
     const requestId = ++requestIdRef.current;
-    const offset = offsetRef.current;
+    let followingOffset = followingOffsetRef.current;
+    let recentOffset = recentOffsetRef.current;
+    let followingExhausted = followingExhaustedRef.current;
+    let recentExhausted = recentExhaustedRef.current;
+    const recentBuffer = [...recentBufferRef.current];
+    const bufferedPostIds = new Set(recentBuffer.map((post) => post.$id));
+    const newPosts = [];
+    const pagePostIds = new Set(seenPostIdsRef.current);
+    const followedIds = new Set(followingUserIds);
 
     try {
-      const result = await dbservice.getPosts([
-        Query.equal("status", "active"),
-        Query.orderDesc("$createdAt"),
-        Query.limit(PAGE_SIZE),
-        Query.offset(offset),
-      ]);
+      if (!followingExhausted && followingUserIds.length > 0) {
+        const result = await dbservice.getPosts([
+          Query.equal("status", "active"),
+          Query.equal("userId", followingUserIds),
+          Query.orderDesc("$createdAt"),
+          Query.limit(PAGE_SIZE),
+          Query.offset(followingOffset),
+        ]);
+        if (!result) throw new Error("Unable to load posts from followed writers.");
 
-      if (!result) {
-        throw new Error("Unable to load posts.");
+        newPosts.push(...result.documents);
+        result.documents.forEach((post) => pagePostIds.add(post.$id));
+        followingOffset += result.documents.length;
+        followingExhausted = result.documents.length < PAGE_SIZE;
+      } else {
+        followingExhausted = true;
+      }
+
+      while (newPosts.length < PAGE_SIZE) {
+        while (recentBuffer.length > 0 && newPosts.length < PAGE_SIZE) {
+          const post = recentBuffer.shift();
+          bufferedPostIds.delete(post.$id);
+          if (!pagePostIds.has(post.$id)) {
+            newPosts.push(post);
+            pagePostIds.add(post.$id);
+          }
+        }
+
+        if (newPosts.length === PAGE_SIZE || recentExhausted) break;
+
+        const result = await dbservice.getPosts([
+          Query.equal("status", "active"),
+          Query.orderDesc("$createdAt"),
+          Query.limit(PAGE_SIZE),
+          Query.offset(recentOffset),
+        ]);
+        if (!result) throw new Error("Unable to load recent posts.");
+
+        recentOffset += result.documents.length;
+        if (result.documents.length < PAGE_SIZE) recentExhausted = true;
+        for (const post of result.documents) {
+          if (
+            !followedIds.has(post.userId) &&
+            !pagePostIds.has(post.$id) &&
+            !bufferedPostIds.has(post.$id)
+          ) {
+            recentBuffer.push(post);
+            bufferedPostIds.add(post.$id);
+          }
+        }
+        if (result.documents.length === 0) recentExhausted = true;
       }
 
       if (requestId === requestIdRef.current) {
-        setPosts((currentPosts) => [...currentPosts, ...result.documents]);
-        offsetRef.current += result.documents.length;
-        setHasMore(result.documents.length === PAGE_SIZE);
+        followingOffsetRef.current = followingOffset;
+        recentOffsetRef.current = recentOffset;
+        followingExhaustedRef.current = followingExhausted;
+        recentExhaustedRef.current = recentExhausted;
+        seenPostIdsRef.current = pagePostIds;
+        recentBufferRef.current = recentBuffer;
+        setPosts((currentPosts) => [...currentPosts, ...newPosts]);
+        setInitialFeedLoaded(true);
+        setHasMore(
+          !followingExhausted || !recentExhausted || recentBuffer.length > 0
+        );
       }
     } catch {
       if (requestId === requestIdRef.current) {
@@ -168,11 +253,19 @@ function AuthenticatedFeed() {
         setLoading(false);
       }
     }
-  }, [hasMore]);
+  }, [followingLoaded, followingUserIds, hasMore]);
 
-  useEffect(() => {
+  const retryLoading = () => {
+    if (!followingLoaded) {
+      setLoading(true);
+      setError("");
+      setFollowingRetry((current) => current + 1);
+      return;
+    }
+    setLoading(true);
+    setError("");
     loadMore();
-  }, [loadMore]);
+  };
 
   useEffect(() => () => {
     requestIdRef.current += 1;
@@ -186,6 +279,8 @@ function AuthenticatedFeed() {
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
+          setLoading(true);
+          setError("");
           loadMore();
         }
       },
@@ -196,7 +291,7 @@ function AuthenticatedFeed() {
     return () => observer.disconnect();
   }, [error, hasMore, loadMore, loading]);
 
-  if (posts.length === 0 && !loading && !error) {
+  if (posts.length === 0 && initialFeedLoaded && !loading && !error) {
     return (
       <div className="w-full py-8 mt-4 text-center">
         <Container>
@@ -216,10 +311,16 @@ function AuthenticatedFeed() {
     <div className="w-full py-8">
       <Container>
         <div className="mx-auto max-w-md space-y-8">
+          <div className="mb-5">
+            <h1 className="text-2xl font-bold text-ink">For You ❤️</h1>
+            <p className="mt-1 text-sm text-ink-soft">
+             Enjoy the latest stories.
+            </p>
+          </div>
           {posts.map((post) => (
             <PostCard key={post.$id} {...post} feed />
           ))}
-          {loading && (
+          {(loading || !initialFeedLoaded) && (
             <p className="py-4 text-center text-sm text-ink-soft" role="status">
               Loading posts...
             </p>
@@ -229,7 +330,7 @@ function AuthenticatedFeed() {
               <p className="text-sm text-ink-soft">{error}</p>
               <button
                 type="button"
-                onClick={loadMore}
+                onClick={retryLoading}
                 className="mt-3 rounded-lg bg-canopy px-4 py-2 text-sm font-medium text-on-accent transition hover:bg-canopy-dark hover:text-ink dark:hover:text-ink"
               >
                 Try again

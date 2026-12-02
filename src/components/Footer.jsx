@@ -28,7 +28,7 @@ function Footer() {
             <ul className="space-y-3">
               <li><Link className={linkClass} to="/">Home</Link></li>
               <li><Link className={linkClass} to="/all-posts">All Posts</Link></li>
-              <li><Link className={linkClass} to="/my-posts">My Posts</Link></li>
+              <li><Link className={linkClass} to="/explore">Explore</Link></li>
               <li><Link className={linkClass} to="/add-post">Write a Post</Link></li>
             </ul>
           </div>
