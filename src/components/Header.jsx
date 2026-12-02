@@ -1,6 +1,6 @@
-import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
+import Logo from "./Logo";
 
 import {
     HiOutlineHome,
@@ -12,8 +12,6 @@ import {
     HiOutlineBookmark,
     HiOutlineUserCircle,
     HiOutlinePencilSquare,
-    HiOutlineBars3,
-    HiOutlineXMark,
     HiOutlineMoon,
     HiOutlineSun,
 } from "react-icons/hi2";
@@ -23,7 +21,6 @@ function Header({ darkMode, onToggleTheme, searchOpen, onToggleSearch, onCloseSe
     const navigate = useNavigate();
     const location = useLocation();
 
-    const [menuOpen, setMenuOpen] = useState(false);
     const isProfileActive = location.pathname.startsWith("/profile");
 
     const navItems = [
@@ -81,12 +78,49 @@ function Header({ darkMode, onToggleTheme, searchOpen, onToggleSearch, onCloseSe
     const handleNavigate = (slug) => {
         onCloseSearch();
         navigate(slug);
-        setMenuOpen(false);
     };
 
     return (
-        <header className="group/sidebar fixed left-0 top-0 z-50 w-full border-b border-line bg-bg-alt/95 backdrop-blur-md lg:h-screen lg:w-20 lg:border-b-0 lg:border-r lg:transition-[width] lg:duration-300 lg:ease-in-out lg:hover:w-64">
-            <nav className="mx-auto flex h-14 max-w-7xl items-center justify-between px-4 lg:mx-0 lg:h-full lg:max-w-none lg:flex-col lg:items-stretch lg:justify-start lg:px-2 lg:py-8">
+        <>
+            <div className="fixed inset-x-0 top-0 z-50 flex h-11 items-center justify-between border-b border-line bg-bg-alt/95 px-3 backdrop-blur-md lg:hidden">
+                <button
+                    type="button"
+                    onClick={() => handleNavigate("/")}
+                    aria-label="Go to home"
+                    className="flex items-center"
+                >
+                    <Logo width={32} />
+                </button>
+                <div className="flex items-center gap-1">
+                    <button
+                        type="button"
+                        onClick={() => handleNavigate("/about")}
+                        aria-current={location.pathname.startsWith("/about") ? "page" : undefined}
+                        className={`flex h-9 items-center gap-1 rounded-full px-2 text-sm transition-colors ${
+                            location.pathname.startsWith("/about")
+                                ? "text-canopy"
+                                : "text-ink-soft hover:bg-mist hover:text-canopy"
+                        }`}
+                    >
+                        <HiOutlineInformationCircle className="h-4 w-4" />
+                        <span>About</span>
+                    </button>
+                    <button
+                        type="button"
+                        onClick={onToggleTheme}
+                        aria-label={`Switch to ${darkMode ? "light" : "dark"} mode`}
+                        className="grid h-9 w-9 place-items-center rounded-full text-ink-soft transition-colors hover:bg-mist hover:text-canopy"
+                    >
+                        {darkMode ? (
+                            <HiOutlineSun className="h-5 w-5" />
+                        ) : (
+                            <HiOutlineMoon className="h-5 w-5" />
+                        )}
+                    </button>
+                </div>
+            </div>
+            <header className={`${authStatus ? "" : "hidden lg:block "}group/sidebar fixed inset-x-0 bottom-0 z-50 border-t border-line bg-bg-alt/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:inset-x-auto lg:left-0 lg:top-0 lg:bottom-auto lg:h-screen lg:w-20 lg:border-t-0 lg:border-r lg:transition-[width] lg:duration-300 lg:ease-in-out lg:hover:w-64`}>
+            <nav className="mx-auto flex max-w-7xl items-center justify-between px-4 lg:mx-0 lg:h-full lg:max-w-none lg:flex-col lg:items-stretch lg:justify-start lg:px-2 lg:py-8">
                 <ul className="hidden items-center gap-7 lg:flex lg:flex-1 lg:flex-col lg:items-stretch lg:gap-2">
 
                     {navItems.map((item) => {
@@ -175,36 +209,11 @@ function Header({ darkMode, onToggleTheme, searchOpen, onToggleSearch, onCloseSe
 
                 </ul>
 
-                <button
-                    type="button"
-                    onClick={() => setMenuOpen(!menuOpen)}
-                    aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
-                    aria-expanded={menuOpen}
-                    aria-controls="mobile-navigation"
-                    className="ml-auto rounded-lg p-1.5 text-ink transition hover:bg-mist lg:hidden"
-                >
-                    {menuOpen ? (
-                        <HiOutlineXMark className="h-7 w-7" />
-                    ) : (
-                        <HiOutlineBars3 className="h-7 w-7" />
-                    )}
-                </button>
-
-            </nav>
-
-            <div
-                id="mobile-navigation"
-                className={`overflow-hidden border-t border-line bg-bg-alt shadow-lg transition-[max-height,opacity,transform] duration-300 ease-out lg:hidden ${
-                    menuOpen
-                        ? "max-h-[80vh] translate-y-0 opacity-100"
-                        : "pointer-events-none max-h-0 -translate-y-2 opacity-0"
-                }`}
-            >
-                <ul className="max-h-[80vh] overflow-y-auto px-4 py-3">
+                <ul className="flex w-full items-center overflow-x-auto py-1.5 lg:hidden">
 
                     {navItems.map((item) => {
 
-                        if (!item.active || item.desktopOnly) return null;
+                        if (!item.active || item.desktopOnly || item.slug === "/about") return null;
 
                         const isActive =
                             item.slug === "/"
@@ -213,74 +222,46 @@ function Header({ darkMode, onToggleTheme, searchOpen, onToggleSearch, onCloseSe
                         const isCreatePost = item.slug === "/add-post";
 
                         return (
-                            <li key={item.name}>
-
+                            <li key={item.name} className="shrink-0">
                                 <button
+                                    type="button"
                                     onClick={() => handleNavigate(item.slug)}
-                                    className={`flex h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-medium transition-colors ${
+                                    aria-current={isActive ? "page" : undefined}
+                                    className={`flex min-w-[4.25rem] flex-col items-center gap-0.5 rounded-xl px-2 py-1 text-[10px] font-medium transition-colors ${
                                         isCreatePost
-                                            ? "text-canopy hover:bg-mist"
+                                            ? "text-canopy"
                                             : isActive
                                               ? "bg-accent-soft text-canopy"
-                                              : "text-ink-soft hover:bg-mist hover:text-canopy"
+                                              : "text-ink-soft"
                                     }`}
                                 >
-
-                                    <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg ${
-                                        isCreatePost ? "bg-sprout text-ink" : ""
-                                    }`}>
-                                        <item.icon className="h-5 w-5" />
-                                    </span>
-
-                                    <span>{item.name}</span>
+                                    <item.icon className={`h-5 w-5 ${isCreatePost ? "rounded-md bg-sprout p-0.5 text-ink" : ""}`} />
+                                    <span className="whitespace-nowrap">{item.name}</span>
                                 </button>
-
                             </li>
                         );
                     })}
 
-                    <li className="mt-3 border-t border-white/10 pt-3">
-                        <button
-                            type="button"
-                            onClick={onToggleTheme}
-                            aria-label={`Switch to ${darkMode ? "light" : "dark"} mode`}
-                            className="flex h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-medium text-ink-soft transition-colors hover:bg-mist hover:text-ink"
-                        >
-                            <span className="grid h-9 w-9 shrink-0 place-items-center">
-                                {darkMode ? (
-                                    <HiOutlineSun className="h-5 w-5" />
-                                ) : (
-                                    <HiOutlineMoon className="h-5 w-5" />
-                                )}
-                            </span>
-                            <span>{darkMode ? "Light mode" : "Dark mode"}</span>
-                        </button>
-                    </li>
-
                     {authStatus && (
-                        <li>
+                        <li className="shrink-0">
                             <button
+                                type="button"
                                 onClick={() => handleNavigate("/profile")}
                                 aria-current={isProfileActive ? "page" : undefined}
-                                className={`flex h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-medium transition-colors ${
-                                    isProfileActive
-                                        ? "bg-accent-soft text-canopy"
-                                        : "text-ink-soft hover:bg-mist hover:text-canopy"
+                                className={`flex min-w-[4.25rem] flex-col items-center gap-0.5 rounded-xl px-2 py-1 text-[10px] font-medium transition-colors ${
+                                    isProfileActive ? "bg-accent-soft text-canopy" : "text-ink-soft"
                                 }`}
                             >
-                                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg">
-                                    <HiOutlineUserCircle className="h-5 w-5" />
-                                </span>
+                                <HiOutlineUserCircle className="h-5 w-5" />
                                 <span>Profile</span>
                             </button>
                         </li>
                     )}
 
                 </ul>
-
-            </div>
-
-        </header>
+            </nav>
+            </header>
+        </>
     );
 }
 

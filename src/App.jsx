@@ -64,13 +64,13 @@ function App() {
               duration: prefersReducedMotion ? 0 : 0.35,
               ease: "easeOut",
             }}
-            className={`min-h-screen flex-1 px-2 py-4 pt-20 sm:px-4 sm:pt-24 lg:ml-20 lg:px-6 ${
+            className={`min-h-screen flex-1 px-2 py-4 pt-14 pb-24 sm:px-4 sm:pt-14 lg:ml-20 lg:px-6 lg:pb-4 ${
               searchOpen ? "lg:pt-16" : "lg:pt-8"
             }`}
           >
             <Outlet />
           </m.main>
-          <div className="lg:ml-20">
+          <div className="pb-20 lg:ml-20 lg:pb-0">
             <Footer />
           </div>
         </div>
