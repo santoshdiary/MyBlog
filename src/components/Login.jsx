@@ -4,6 +4,7 @@ import { login } from "../store/authSlice";
 import { Button, Input, Logo } from "./index.js"
 import { useDispatch } from "react-redux";
 import authService from "../appwrite/auth.js";
+import dbservice from "../appwrite/configDb";
 import { useForm } from "react-hook-form";
 
 function Login() {
@@ -18,13 +19,21 @@ function Login() {
             const session = await authService.login(data)
             if (session) {
                 const userData = await authService.getCurrentUser()
-                if (userData) {
-                    dispatch(login({ userData }))
+                if (!userData) {
+                    throw new Error("Your account details couldn’t be loaded. Please try again.");
                 }
+
+                const profile = await dbservice.ensureUserProfile(userData);
+                if (!profile) {
+                    await authService.logOut();
+                    throw new Error("Your searchable profile couldn’t be created. Check Profile collection permissions and try again.");
+                }
+
+                dispatch(login({ userData }))
                 navigate("/")
             }
         } catch (error) {
-            setError(error.message)
+            setError(error.message || "Sign in failed. Please try again.")
         }
     }
 

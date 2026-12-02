@@ -5,12 +5,13 @@ import { login } from "../store/authSlice";
 import { Button, Input, Logo } from "./index.js"
 import { useDispatch } from 'react-redux'
 import { useForm } from 'react-hook-form'
+import dbservice from "../appwrite/configDb";
 
 function Signup() {
     const navigate = useNavigate()
     const [error, setError] = useState("")
     const dispatch = useDispatch()
-    const { register, handleSubmit } = useForm()
+    const { register, handleSubmit, formState: { errors } } = useForm()
 
     const create = async (data) => {
         setError("")
@@ -18,13 +19,21 @@ function Signup() {
             const session = await authService.createAccount(data)
             if (session) {
                 const currentUser = await authService.getCurrentUser()
-                if (currentUser) {
-                    dispatch(login({ userData: currentUser }))
+                if (!currentUser) {
+                    throw new Error("Your account was created, but its details couldn’t be loaded. Please sign in.");
                 }
+
+                const profile = await dbservice.ensureUserProfile(currentUser);
+                if (!profile) {
+                    await authService.logOut();
+                    throw new Error("Your account was created, but your searchable profile couldn’t be created. Check Profile collection permissions, then sign in again.");
+                }
+
+                dispatch(login({ userData: currentUser }))
                 navigate("/")
             }
         } catch (error) {
-            setError(error.message)
+            setError(error.message || "Account creation failed. Please try again.")
         }
     }
 
@@ -55,9 +64,10 @@ function Signup() {
                             label="Full Name: "
                             placeholder="Enter your full name"
                             {...register("name", {
-                                required: true,
+                                validate: (value) => Boolean(value?.trim()) || "Name is required.",
                             })}
                         />
+                        {errors.name && <p className="-mt-4 text-sm text-danger" role="alert">{errors.name.message}</p>}
                         <Input
                             label="Email: "
                             placeholder="Enter your email"

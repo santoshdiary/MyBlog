@@ -26,6 +26,7 @@ export default function PostForm({ post }) {
         try {
             if (post) {
                 const file = data.image?.[0] ? await dbservice.uploadFile(data.image[0]) : null;
+                if (data.image?.[0] && !file) throw new Error("Featured image upload failed.");
                 if (file) {
                     dbservice.deleteFile(post.featuredImage);
                 }
@@ -42,11 +43,11 @@ export default function PostForm({ post }) {
             }
 
             const file = data.image?.[0] ? await dbservice.uploadFile(data.image[0]) : null;
-            if (!file) throw new Error("Featured image upload failed.");
+            if (data.image?.[0] && !file) throw new Error("Featured image upload failed.");
 
             const dbPost = await dbservice.createPost({
                 ...data,
-                featuredImage: file.$id,
+                featuredImage: file?.$id,
                 userId: userData?.$id,
                 authorName: userData?.name,
             });
@@ -54,7 +55,7 @@ export default function PostForm({ post }) {
             navigate(`/post/${dbPost.$id}`);
         } catch (error) {
             console.error("Post form submission failed", error);
-            setSubmitError("Your post couldn’t be saved. Check the image upload and Appwrite permissions, then try again.");
+            setSubmitError(error?.message || "Your post couldn’t be saved. Check the image upload and Appwrite permissions, then try again.");
         }
     };
 
@@ -94,8 +95,8 @@ export default function PostForm({ post }) {
                 />
                 {errors.title && <p className="-mt-3 mb-4 px-1 text-sm text-danger" role="alert">{errors.title.message}</p>}
                 <Input
-                    label="Slug :"
-                    placeholder="Slug"
+                    label="Post Id:"
+                    placeholder="Must Be unique"
                     className="mb-4"
                     aria-invalid={Boolean(errors.slug)}
                     {...register("slug", {
@@ -133,11 +134,9 @@ export default function PostForm({ post }) {
                     type="file"
                     className="mb-4"
                     accept="image/png, image/jpg, image/jpeg, image/gif"
-                    aria-invalid={Boolean(errors.image)}
-                    {...register("image", { required: post ? false : "Featured image is required." })}
+                    {...register("image")}
                 />
-                {errors.image && <p className="-mt-3 mb-4 px-1 text-sm text-danger" role="alert">{errors.image.message}</p>}
-                {post && (
+                {post?.featuredImage && (
                     <div className="w-full mb-4">
                         <img
                             src={dbservice.getFilePreview(post.featuredImage)}
@@ -147,11 +146,11 @@ export default function PostForm({ post }) {
                     </div>
                 )}
                 <Select
-                    options={["active", "inactive"]}
-                    label="Status"
+                    options={["public", "private"]}
+                    label="Visibility"
                     className="mb-4"
                     aria-invalid={Boolean(errors.status)}
-                    {...register("status", { required: "Status is required." })}
+                    {...register("visibility", { required: "It is required." })}
                 />
                 {errors.status && <p className="-mt-3 mb-4 px-1 text-sm text-danger" role="alert">{errors.status.message}</p>}
                 {submitError && (
@@ -160,7 +159,7 @@ export default function PostForm({ post }) {
                     </p>
                 )}
                 <Button type="submit" bgColor={post ? "bg-canopy" : undefined} className="w-full" disabled={isSubmitting}>
-                    {isSubmitting ? "Saving..." : post ? "Update" : "Submit"}
+                    {isSubmitting ? "Saving..." : post ? "Update Post" : "Create Post"}
                 </Button>
             </div>
         </form>

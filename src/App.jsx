@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import "./App.css";
 import { useDispatch } from "react-redux";
 import authService from "./appwrite/auth";
+import dbservice from "./appwrite/configDb";
 import { login, logout } from "./store/authSlice";
 import Header from "./components/Header";
 import Footer from "./components/Footer";
@@ -35,6 +36,13 @@ function App() {
       .then((userData) => {
         if (userData) {
           dispatch(login({ userData }));
+          dbservice.ensureUserProfile(userData).then((profile) => {
+            if (!profile) {
+              console.error("Could not ensure the signed-in user's profile exists.");
+            }
+          }).catch((error) => {
+            console.error("Failed to ensure the signed-in user's profile.", error);
+          });
         } else {
           dispatch(logout());
         }
@@ -42,7 +50,7 @@ function App() {
       .finally(() => {
         setLoading(false);
       }); // loading is over
-  }, []);
+  }, [dispatch]);
 
   return !loading ? (
     <LazyMotion features={domAnimation}>

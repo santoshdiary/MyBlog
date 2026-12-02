@@ -9,7 +9,9 @@ function AuthorAvatar({ userId, className }) {
     useEffect(() => {
         let cancelled = false;
 
-        if (userId) {
+        const loadProfile = () => {
+            if (!userId) return;
+
             dbservice.getUserProfile(userId).then((result) => {
                 if (cancelled) return;
                 setProfile({
@@ -17,10 +19,18 @@ function AuthorAvatar({ userId, className }) {
                     imageId: result && result !== false ? result.profile_img || "" : "",
                 });
             });
-        }
+        };
+
+        const handleProfileUpdate = (event) => {
+            if (event.detail?.userId === userId) loadProfile();
+        };
+
+        loadProfile();
+        window.addEventListener("user-profile-updated", handleProfileUpdate);
 
         return () => {
             cancelled = true;
+            window.removeEventListener("user-profile-updated", handleProfileUpdate);
         };
     }, [userId]);
 

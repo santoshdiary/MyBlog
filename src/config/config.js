@@ -7,6 +7,7 @@ const conf = {
     appwriteLikesCollectionId: String(import.meta.env.VITE_APPWRITE_LIKES_COLLECTION_ID),
     appwriteSavedCollectionId: String(import.meta.env.VITE_APPWRITE_SAVED_COLLECTION_ID),
     appwriteProfileCollectionId: String(import.meta.env.VITE_APPWRITE_PROFILE_COLLECTION_ID),
+    appwriteFollowsCollectionId: String(import.meta.env.VITE_APPWRITE_FOLLOWS_COLLECTION_ID),
 };
 
 export default conf;

@@ -1,6 +1,7 @@
 import { useLocation, useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
 import Logo from "./Logo";
+import AuthorAvatar from "./AuthorAvatar";
 
 import {
     HiOutlineHome,
@@ -10,7 +11,6 @@ import {
     HiOutlineUserPlus,
     HiOutlineDocumentText,
     HiOutlineBookmark,
-    HiOutlineUserCircle,
     HiOutlinePencilSquare,
     HiOutlineMoon,
     HiOutlineSun,
@@ -18,6 +18,7 @@ import {
 
 function Header({ darkMode, onToggleTheme, searchOpen, onToggleSearch, onCloseSearch }) {
     const authStatus = useSelector((state) => state.auth.status);
+    const userData = useSelector((state) => state.auth.userData);
     const navigate = useNavigate();
     const location = useLocation();
 
@@ -128,7 +129,11 @@ function Header({ darkMode, onToggleTheme, searchOpen, onToggleSearch, onCloseSe
                                     : "text-ink-soft hover:bg-mist hover:text-canopy"
                             }`}
                         >
-                            <HiOutlineUserCircle className="h-5 w-5" />
+                            <AuthorAvatar
+                                key={`${userData?.$id}:${location.pathname}`}
+                                userId={userData?.$id}
+                                className={`h-7 w-7 ${isProfileActive ? "ring-2 ring-leaf" : ""}`}
+                            />
                         </button>
                     )}
                 </div>
@@ -212,7 +217,11 @@ function Header({ darkMode, onToggleTheme, searchOpen, onToggleSearch, onCloseSe
                                 }`}
                             >
                                 <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl">
-                                    <HiOutlineUserCircle className="h-7 w-7" />
+                                    <AuthorAvatar
+                                        key={`${userData?.$id}:${location.pathname}`}
+                                        userId={userData?.$id}
+                                        className="h-8 w-8"
+                                    />
                                 </span>
                                 <span className="overflow-hidden whitespace-nowrap lg:max-w-0 lg:opacity-0 lg:transition-[max-width,opacity] lg:duration-200 lg:group-hover/sidebar:max-w-40 lg:group-hover/sidebar:opacity-100">
                                     Profile

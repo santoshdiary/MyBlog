@@ -1,11 +1,18 @@
 import { useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { useParams } from "react-router-dom";
-import { HiOutlinePencilSquare, HiOutlineUserCircle } from "react-icons/hi2";
+import { Link, useParams } from "react-router-dom";
+import { HiOutlinePencilSquare, HiOutlineUserCircle, HiOutlineXMark } from "react-icons/hi2";
 import { Button, Container, Input, LogoutBtn, PostCard } from "../components";
+import AuthorAvatar from "../components/AuthorAvatar";
 import authService from "../appwrite/auth";
 import dbservice from "../appwrite/configDb";
 import { login } from "../store/authSlice";
+
+const EMPTY_FOLLOW_STATS = {
+    followerCount: 0,
+    followingCount: 0,
+    isFollowing: false,
+};
 
 function Profile() {
     const userData = useSelector((state) => state.auth.userData);
@@ -17,16 +24,31 @@ function Profile() {
     const [userPosts, setUserPosts] = useState([]);
     const [postsLoading, setPostsLoading] = useState(true);
     const [postsError, setPostsError] = useState("");
+    const [followState, setFollowState] = useState({
+        scope: "",
+        stats: EMPTY_FOLLOW_STATS,
+        error: "",
+    });
+    const [followActionLoading, setFollowActionLoading] = useState(false);
+    const [followListType, setFollowListType] = useState(null);
+    const [followUsers, setFollowUsers] = useState([]);
+    const [followUsersLoading, setFollowUsersLoading] = useState(false);
+    const [followUsersError, setFollowUsersError] = useState("");
     const [name, setName] = useState(userData?.name || "");
     const [bio, setBio] = useState("");
     const [selectedImage, setSelectedImage] = useState(null);
     const [imagePreview, setImagePreview] = useState("");
     const imagePreviewUrl = useRef("");
+    const followListRequest = useRef(0);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [editing, setEditing] = useState(false);
     const [error, setError] = useState("");
     const [notice, setNotice] = useState("");
+    const followScope = `${profileUserId || ""}:${userData?.$id || ""}`;
+    const followLoading = followState.scope !== followScope;
+    const followStats = followLoading ? EMPTY_FOLLOW_STATS : followState.stats;
+    const followError = followLoading ? "" : followState.error;
 
     useEffect(() => {
         let cancelled = false;
@@ -48,17 +70,12 @@ function Profile() {
                 setError("This profile couldn’t be loaded. Please try again.");
             } else {
                 let currentProfile = result;
-                if (result && isOwner && !result.user_name && userData?.name) {
-                    const updatedProfile = await dbservice.saveUserProfile({
-                        userId: profileUserId,
-                        user_name: userData.name,
-                        bio: result.bio || "",
-                        profile_img: result.profile_img || "",
-                    });
-                    if (updatedProfile) {
-                        currentProfile = updatedProfile;
+                if (isOwner && userData) {
+                    const ensuredProfile = await dbservice.ensureUserProfile(userData);
+                    if (ensuredProfile) {
+                        currentProfile = ensuredProfile;
                     } else {
-                        setNotice("Your Auth name couldn’t be synced to your profile.");
+                        setNotice("Your profile couldn’t be created. Check the Profile collection permissions and try again.");
                     }
                 }
 
@@ -67,7 +84,7 @@ function Profile() {
                 setBio(currentProfile?.bio || "");
                 setName(currentProfile?.user_name || (isOwner ? userData?.name : "") || "");
                 if (!currentProfile && !isOwner) {
-                    setError("This profile is not available.");
+                    setError("This profile hasn’t been set up yet. The author needs to sign in to create it.");
                 }
             }
             setLoading(false);
@@ -76,7 +93,28 @@ function Profile() {
         return () => {
             cancelled = true;
         };
-    }, [isOwner, profileUserId, userData?.name]);
+    }, [isOwner, profileUserId, userData]);
+
+    useEffect(() => {
+        let cancelled = false;
+
+        if (!profileUserId) return undefined;
+
+        dbservice.getFollowStats(profileUserId, userData?.$id).then((stats) => {
+            if (cancelled) return;
+            setFollowState({
+                scope: followScope,
+                stats: stats === false ? EMPTY_FOLLOW_STATS : stats,
+                error: stats === false
+                    ? "Follow details couldn’t be loaded. Check the Appwrite Follows collection permissions and indexes."
+                    : "",
+            });
+        });
+
+        return () => {
+            cancelled = true;
+        };
+    }, [followScope, profileUserId, userData?.$id]);
 
     useEffect(() => () => {
         if (imagePreviewUrl.current) {
@@ -102,6 +140,81 @@ function Profile() {
         setImagePreview(imagePreviewUrl.current);
         setSelectedImage(file);
     };
+
+    const toggleFollow = async () => {
+        if (!userData?.$id || !profileUserId || isOwner || followLoading || followActionLoading) return;
+
+        setFollowActionLoading(true);
+        const result = await dbservice.toggleFollow(userData.$id, profileUserId);
+        if (!result) {
+            setFollowState({
+                scope: followScope,
+                stats: followStats,
+                error: "Your follow action couldn’t be saved. Check the Follows collection permissions and indexes.",
+            });
+        } else {
+            setFollowState({
+                scope: followScope,
+                stats: {
+                    ...followStats,
+                    isFollowing: result.isFollowing,
+                    followerCount: Math.max(
+                        0,
+                        followStats.followerCount + (result.isFollowing ? 1 : -1)
+                    ),
+                },
+                error: "",
+            });
+        }
+        setFollowActionLoading(false);
+    };
+
+    const closeFollowList = () => {
+        followListRequest.current += 1;
+        setFollowListType(null);
+    };
+
+    const openFollowList = async (listType) => {
+        const requestId = followListRequest.current + 1;
+        followListRequest.current = requestId;
+        setFollowListType(listType);
+        setFollowUsers([]);
+        setFollowUsersError("");
+        setFollowUsersLoading(true);
+
+        try {
+            const result = await dbservice.getFollowUsers(profileUserId, listType);
+            if (requestId !== followListRequest.current) return;
+            if (result === false) {
+                setFollowUsersError("This list couldn’t be loaded. Check the Follows collection permissions and indexes.");
+            } else {
+                setFollowUsers(result);
+            }
+        } catch (loadError) {
+            console.error("Loading profile follows failed", loadError);
+            if (requestId === followListRequest.current) {
+                setFollowUsersError("This list couldn’t be loaded. Please try again.");
+            }
+        } finally {
+            if (requestId === followListRequest.current) {
+                setFollowUsersLoading(false);
+            }
+        }
+    };
+
+    useEffect(() => {
+        if (!followListType) return undefined;
+
+        const handleKeyDown = (event) => {
+            if (event.key === "Escape") {
+                followListRequest.current += 1;
+                setFollowListType(null);
+            }
+        };
+
+        window.addEventListener("keydown", handleKeyDown);
+        return () => window.removeEventListener("keydown", handleKeyDown);
+    }, [followListType]);
 
     const startEditing = () => {
         setName(userData?.name || "");
@@ -159,6 +272,9 @@ function Profile() {
 
             profileSaved = true;
             setProfile(savedProfile);
+            window.dispatchEvent(new CustomEvent("user-profile-updated", {
+                detail: { userId: profileUserId },
+            }));
 
             const updatedUser = displayName === userData?.name
                 ? userData
@@ -200,6 +316,10 @@ function Profile() {
     const currentImage = imagePreview || (
         profile?.profile_img ? dbservice.getFilePreview(profile.profile_img) : ""
     );
+    const authorNameFromPosts = userPosts.find((post) => post.userId === profileUserId)?.authorName;
+    const displayName = (isOwner ? userData?.name : profile?.user_name)
+        || authorNameFromPosts
+        || "Unknown User";
 
     return (
         <Container>
@@ -249,7 +369,7 @@ function Profile() {
                                 </div>
                                 <div className="min-w-0 text-center sm:text-left">
                                     <h2 className="break-words text-2xl font-semibold text-ink">
-                                        {(isOwner ? userData?.name : profile?.user_name) || "Unknown User"}
+                                        {displayName}
                                     </h2>
                                     <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-ink-soft">
                                         {profile?.bio || (
@@ -258,9 +378,65 @@ function Profile() {
                                                 : "No bio available."
                                         )}
                                     </p>
+                                    <div
+                                        className="mt-4 flex flex-wrap items-center justify-center gap-4 sm:justify-start"
+                                        aria-busy={followLoading}
+                                    >
+                                        <button
+                                            type="button"
+                                            onClick={() => openFollowList("followers")}
+                                            disabled={followLoading}
+                                            className="text-sm text-ink-soft hover:text-canopy hover:underline disabled:cursor-wait disabled:opacity-60"
+                                        >
+                                            <strong className="text-ink">
+                                                {followLoading ? "…" : followStats.followerCount}
+                                            </strong>{" "}
+                                            {followStats.followerCount === 1 ? "follower" : "followers"}
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => openFollowList("following")}
+                                            disabled={followLoading}
+                                            className="text-sm text-ink-soft hover:text-canopy hover:underline disabled:cursor-wait disabled:opacity-60"
+                                        >
+                                            <strong className="text-ink">
+                                                {followLoading ? "…" : followStats.followingCount}
+                                            </strong>{" "}
+                                            following
+                                        </button>
+                                        {!isOwner && userData && (
+                                            <Button
+                                                type="button"
+                                                onClick={toggleFollow}
+                                                disabled={followLoading || followActionLoading}
+                                                className="min-w-24"
+                                            >
+                                                {followLoading
+                                                    ? "Loading..."
+                                                    : followActionLoading
+                                                        ? "Saving..."
+                                                        : followStats.isFollowing
+                                                            ? "Unfollow"
+                                                            : "Follow"}
+                                            </Button>
+                                        )}
+                                        {!isOwner && !userData && (
+                                            <Link
+                                                to="/login"
+                                                className="rounded-lg px-3 py-2 text-sm font-medium text-canopy hover:bg-mist hover:underline"
+                                            >
+                                                Sign in to follow
+                                            </Link>
+                                        )}
+                                    </div>
                                 </div>
                             </div>
 
+                            {followError && (
+                                <p className="mt-4 text-sm text-danger" role="alert">
+                                    {followError}
+                                </p>
+                            )}
                             {error && (
                                 <p className="mt-5 text-sm text-danger" role="alert">
                                     {error}
@@ -368,6 +544,70 @@ function Profile() {
                     </div>
                 )}
             </section>
+            {followListType && (
+                <div
+                    className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4"
+                    role="presentation"
+                    onClick={(event) => {
+                        if (event.target === event.currentTarget) closeFollowList();
+                    }}
+                >
+                    <section
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="follow-list-title"
+                        className="w-full max-w-md overflow-hidden rounded-2xl border border-line bg-surface shadow-xl"
+                    >
+                        <div className="flex items-center justify-between border-b border-line px-5 py-4">
+                            <h2 id="follow-list-title" className="text-lg font-semibold text-ink">
+                                {followListType === "followers" ? "Followers" : "Following"}
+                            </h2>
+                            <button
+                                type="button"
+                                onClick={closeFollowList}
+                                aria-label="Close list"
+                                className="grid h-9 w-9 place-items-center rounded-lg text-ink-soft hover:bg-mist hover:text-ink"
+                            >
+                                <HiOutlineXMark className="h-5 w-5" />
+                            </button>
+                        </div>
+                        <div className="max-h-96 overflow-y-auto p-2">
+                            {followUsersLoading ? (
+                                <p className="py-8 text-center text-sm text-ink-soft" role="status">
+                                    Loading users...
+                                </p>
+                            ) : followUsersError ? (
+                                <p className="py-8 text-center text-sm text-danger" role="alert">
+                                    {followUsersError}
+                                </p>
+                            ) : followUsers.length === 0 ? (
+                                <p className="py-8 text-center text-sm text-ink-soft">
+                                    No {followListType} yet.
+                                </p>
+                            ) : (
+                                followUsers.map((user) => (
+                                    <Link
+                                        key={user.userId}
+                                        to={`/profile/${encodeURIComponent(user.userId)}`}
+                                        onClick={closeFollowList}
+                                        className="flex items-center gap-3 rounded-xl p-3 transition-colors hover:bg-mist"
+                                    >
+                                        <AuthorAvatar userId={user.userId} className="h-11 w-11" />
+                                        <span className="min-w-0 flex-1">
+                                            <span className="block truncate text-sm font-medium text-ink">
+                                                {user.user_name || "Unknown User"}
+                                            </span>
+                                            <span className="block truncate text-xs text-ink-soft">
+                                                {user.bio || "No bio available."}
+                                            </span>
+                                        </span>
+                                    </Link>
+                                ))
+                            )}
+                        </div>
+                    </section>
+                </div>
+            )}
         </Container>
     );
 }

@@ -111,9 +111,18 @@ export default function Post() {
                     <div className="flex min-w-0 items-center gap-3">
                         <div className="flex min-w-0 items-center gap-2">
                             <AuthorAvatar userId={post.userId} className="h-8 w-8" />
-                            <span className="truncate font-medium">
-                                {post.authorName || "Unknown Author"}
-                            </span>
+                            {post.userId ? (
+                                <Link
+                                    to={`/profile/${encodeURIComponent(post.userId)}`}
+                                    className="truncate font-medium hover:text-canopy hover:underline"
+                                >
+                                    {post.authorName || "Unknown Author"}
+                                </Link>
+                            ) : (
+                                <span className="truncate font-medium">
+                                    {post.authorName || "Unknown Author"}
+                                </span>
+                            )}
                         </div>
                         <PostActions key={post.$id} postId={post.$id} compact />
                     </div>

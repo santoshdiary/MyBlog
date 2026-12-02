@@ -7,6 +7,7 @@ export class DbService {
     databases;
     bucket;                             //storage location for image & all
     userProfileCache = new Map();
+    userProfileEnsureRequests = new Map();
 
     constructor() {
         this.client
@@ -18,44 +19,35 @@ export class DbService {
     }
 
     async createPost({ title, slug, content, featuredImage, status, userId, authorName }) { //slug-> document-id
-        try {
-            return await this.databases.createDocument(
-                conf.appwriteDatabaseId,
-                conf.appCollectionId,
-                slug,
-                {
-                    title,
-                    content,
-                    featuredImage,
-                    status,
-                    userId,
-                    authorName
-                }
-            )
-        } catch (error) {
-            console.log('Apwrite Service:: getCurrentUser::error', error)
-        }
+        return await this.databases.createDocument(
+            conf.appwriteDatabaseId,
+            conf.appCollectionId,
+            slug,
+            {
+                title,
+                content,
+                ...(featuredImage ? { featuredImage } : {}),
+                status,
+                userId,
+                authorName
+            }
+        )
     }
 
     async updatePost(slug, { title, content, featuredImage, status, userId, authorName }) {
-        try {
-            return await this.databases.updateDocument(
-                conf.appwriteDatabaseId,
-                conf.appCollectionId,
-                slug,
-
-                { // updated-content
-                    title,
-                    content,
-                    featuredImage,
-                    status,
-                    userId,
-                    authorName,
-                }
-            )
-        } catch (error) {
-            console.log('Apwrite Service:: getCurrentUser::error', error)
-        }
+        return await this.databases.updateDocument(
+            conf.appwriteDatabaseId,
+            conf.appCollectionId,
+            slug,
+            { // updated-content
+                title,
+                content,
+                ...(featuredImage ? { featuredImage } : {}),
+                status,
+                userId,
+                authorName,
+            }
+        )
     }
 
 
@@ -251,6 +243,38 @@ export class DbService {
         return profile;
     }
 
+    async ensureUserProfile(user) {
+        const userId = user?.$id;
+        if (!userId) return false;
+
+        const pendingRequest = this.userProfileEnsureRequests.get(userId);
+        if (pendingRequest) return pendingRequest;
+
+        const request = (async () => {
+            const profile = await this.getUserProfile(userId);
+            if (profile === false) return false;
+            const userName = user.name?.trim() || "";
+            if (profile?.user_name?.trim()) return profile;
+            if (!userName) return false;
+
+            return this.saveUserProfile({
+                userId,
+                user_name: userName,
+                bio: profile?.bio || "",
+                profile_img: profile?.profile_img || "",
+            });
+        })();
+        this.userProfileEnsureRequests.set(userId, request);
+
+        try {
+            return await request;
+        } finally {
+            if (this.userProfileEnsureRequests.get(userId) === request) {
+                this.userProfileEnsureRequests.delete(userId);
+            }
+        }
+    }
+
     async saveUserProfile({ userId, user_name, bio, profile_img }) {
         try {
             const existing = await this.databases.listDocuments(
@@ -292,6 +316,149 @@ export class DbService {
             return savedProfile;
         } catch (error) {
             console.error("Appwrite Service :: saveUserProfile failed", error);
+            return false;
+        }
+    }
+
+    async getFollowStats(userId, viewerId) {
+        try {
+            const queries = [
+                this.databases.listDocuments(
+                    conf.appwriteDatabaseId,
+                    conf.appwriteFollowsCollectionId,
+                    [
+                        Query.equal("following_id", [userId]),
+                        Query.limit(1),
+                    ]
+                ),
+                this.databases.listDocuments(
+                    conf.appwriteDatabaseId,
+                    conf.appwriteFollowsCollectionId,
+                    [
+                        Query.equal("follower_id", [userId]),
+                        Query.limit(1),
+                    ]
+                ),
+                viewerId
+                    ? this.databases.listDocuments(
+                        conf.appwriteDatabaseId,
+                        conf.appwriteFollowsCollectionId,
+                        [
+                            Query.equal("follower_id", [viewerId]),
+                            Query.equal("following_id", [userId]),
+                            Query.limit(1),
+                        ]
+                    )
+                    : Promise.resolve({ documents: [] }),
+            ];
+            const [followers, following, viewerFollow] = await Promise.all(queries);
+
+            return {
+                followerCount: followers.total,
+                followingCount: following.total,
+                isFollowing: viewerFollow.documents.length > 0,
+            };
+        } catch (error) {
+            console.error("Appwrite Service :: getFollowStats failed", error);
+            return false;
+        }
+    }
+
+    async getFollowUsers(userId, listType) {
+        if (!userId || !["followers", "following"].includes(listType)) {
+            console.error("Appwrite Service :: getFollowUsers requires a user ID and a valid list type.");
+            return false;
+        }
+
+        const filterAttribute = listType === "followers" ? "following_id" : "follower_id";
+        const profileIdAttribute = listType === "followers" ? "follower_id" : "following_id";
+
+        try {
+            const followDocuments = [];
+            let offset = 0;
+            let result;
+
+            do {
+                result = await this.databases.listDocuments(
+                    conf.appwriteDatabaseId,
+                    conf.appwriteFollowsCollectionId,
+                    [
+                        Query.equal(filterAttribute, [userId]),
+                        Query.limit(100),
+                        Query.offset(offset),
+                    ]
+                );
+                followDocuments.push(...result.documents);
+                offset += result.documents.length;
+            } while (result.documents.length === 100);
+
+            const userIds = [...new Set(
+                followDocuments
+                    .map((follow) => follow[profileIdAttribute])
+                    .filter(Boolean)
+            )];
+            const profiles = [];
+            for (let index = 0; index < userIds.length; index += 10) {
+                const batch = await Promise.all(
+                    userIds
+                        .slice(index, index + 10)
+                        .map((profileUserId) => this.getUserProfile(profileUserId))
+                );
+                profiles.push(...batch);
+            }
+            if (profiles.some((profile) => profile === false)) return false;
+
+            return userIds.map((profileUserId, index) => ({
+                userId: profileUserId,
+                user_name: profiles[index]?.user_name || "",
+                bio: profiles[index]?.bio || "",
+                profile_img: profiles[index]?.profile_img || "",
+            }));
+        } catch (error) {
+            console.error("Appwrite Service :: getFollowUsers failed", error);
+            return false;
+        }
+    }
+
+    async toggleFollow(followerId, followingId) {
+        if (!followerId || !followingId || followerId === followingId) {
+            console.error("Appwrite Service :: toggleFollow requires two different user IDs.");
+            return false;
+        }
+
+        try {
+            const existing = await this.databases.listDocuments(
+                conf.appwriteDatabaseId,
+                conf.appwriteFollowsCollectionId,
+                [
+                    Query.equal("follower_id", [followerId]),
+                    Query.equal("following_id", [followingId]),
+                    Query.limit(1),
+                ]
+            );
+
+            if (existing.documents.length > 0) {
+                await this.databases.deleteDocument(
+                    conf.appwriteDatabaseId,
+                    conf.appwriteFollowsCollectionId,
+                    existing.documents[0].$id
+                );
+                return { isFollowing: false };
+            }
+
+            await this.databases.createDocument(
+                conf.appwriteDatabaseId,
+                conf.appwriteFollowsCollectionId,
+                ID.unique(),
+                { follower_id: followerId, following_id: followingId },
+                [
+                    Permission.read(Role.any()),
+                    Permission.delete(Role.user(followerId)),
+                ]
+            );
+            return { isFollowing: true };
+        } catch (error) {
+            console.error("Appwrite Service :: toggleFollow failed", error);
             return false;
         }
     }

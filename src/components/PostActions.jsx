@@ -1,7 +1,13 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { useSelector } from "react-redux";
 import { HiBookmark, HiHeart, HiOutlineBookmark, HiOutlineHeart } from "react-icons/hi2";
 import dbservice from "../appwrite/configDb";
+import likeAnimation from "./likeAnimation.json";
+import saveAnimation from "./saveAnimation.json";
+
+const LottieLight = lazy(() =>
+    import("lottie-react").then(({ LottieLight: Component }) => ({ default: Component }))
+);
 
 function PostActions({ postId, compact = false, onUnsave }) {
     const userData = useSelector((state) => state.auth.userData);
@@ -13,6 +19,14 @@ function PostActions({ postId, compact = false, onUnsave }) {
     const [loading, setLoading] = useState(true);
     const [pending, setPending] = useState(false);
     const [error, setError] = useState("");
+    const [playingAnimation, setPlayingAnimation] = useState({
+        like: false,
+        save: false,
+    });
+    const [animationRuns, setAnimationRuns] = useState({
+        like: 0,
+        save: 0,
+    });
 
     useEffect(() => {
         let cancelled = false;
@@ -55,6 +69,14 @@ function PostActions({ postId, compact = false, onUnsave }) {
                 isLiked: interaction === "like" ? result.active : current.isLiked,
                 isSaved: interaction === "save" ? result.active : current.isSaved,
             }));
+            setPlayingAnimation((current) => ({
+                ...current,
+                [interaction]: true,
+            }));
+            setAnimationRuns((current) => ({
+                ...current,
+                [interaction]: current[interaction] + 1,
+            }));
             if (interaction === "save" && !result.active) {
                 onUnsave?.(postId);
             }
@@ -63,6 +85,13 @@ function PostActions({ postId, compact = false, onUnsave }) {
         } finally {
             setPending(false);
         }
+    };
+
+    const finishAnimation = (interaction) => {
+        setPlayingAnimation((current) => ({
+            ...current,
+            [interaction]: false,
+        }));
     };
 
     return (
@@ -79,11 +108,26 @@ function PostActions({ postId, compact = false, onUnsave }) {
                         interactions.isLiked ? "text-rose-600" : "text-ink-soft hover:text-rose-600"
                     }`}
                 >
-                    {interactions.isLiked ? (
-                        <HiHeart className={compact ? "h-4 w-4" : "h-5 w-5"} />
-                    ) : (
-                        <HiOutlineHeart className={compact ? "h-4 w-4" : "h-5 w-5"} />
-                    )}
+                    <div className={`relative grid shrink-0 place-items-center ${compact ? "h-4 w-4" : "h-5 w-5"}`}>
+                        {interactions.isLiked ? (
+                            <HiHeart className="h-full w-full" />
+                        ) : (
+                            <HiOutlineHeart className="h-full w-full" />
+                        )}
+                        {playingAnimation.like && (
+                            <Suspense fallback={null}>
+                                <LottieLight
+                                    key={animationRuns.like}
+                                    src={likeAnimation}
+                                    autoplay
+                                    loop={false}
+                                    aria-hidden="true"
+                                    className={`pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 ${compact ? "h-10 w-10" : "h-14 w-14"}`}
+                                    subscriptions={{ complete: () => finishAnimation("like") }}
+                                />
+                            </Suspense>
+                        )}
+                    </div>
                     {!compact && (interactions.isLiked ? "Liked" : "Like")}
                     <span>{interactions.likeCount}</span>
                 </button>
@@ -98,11 +142,26 @@ function PostActions({ postId, compact = false, onUnsave }) {
                         interactions.isSaved ? "text-canopy" : "text-ink-soft hover:text-canopy"
                     }`}
                 >
-                    {interactions.isSaved ? (
-                        <HiBookmark className={compact ? "h-4 w-4" : "h-5 w-5"} />
-                    ) : (
-                        <HiOutlineBookmark className={compact ? "h-4 w-4" : "h-5 w-5"} />
-                    )}
+                    <div className={`relative grid shrink-0 place-items-center ${compact ? "h-4 w-4" : "h-5 w-5"}`}>
+                        {interactions.isSaved ? (
+                            <HiBookmark className="h-full w-full" />
+                        ) : (
+                            <HiOutlineBookmark className="h-full w-full" />
+                        )}
+                        {playingAnimation.save && (
+                            <Suspense fallback={null}>
+                                <LottieLight
+                                    key={animationRuns.save}
+                                    src={saveAnimation}
+                                    autoplay
+                                    loop={false}
+                                    aria-hidden="true"
+                                    className={`pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 ${compact ? "h-10 w-10" : "h-14 w-14"}`}
+                                    subscriptions={{ complete: () => finishAnimation("save") }}
+                                />
+                            </Suspense>
+                        )}
+                    </div>
                     {!compact && (interactions.isSaved ? "Saved" : "Save")}
                 </button>
             </div>

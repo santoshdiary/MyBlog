@@ -246,34 +246,49 @@ function SearchBar() {
                 ) : selectedResults.length > 0 ? (
                   activeTab === "posts" ? (
                     posts.map((post) => (
-                      <Link
+                      <div
                         key={post.$id}
-                        to={`/post/${post.$id}`}
-                        onClick={closeSearch}
                         className="flex items-center gap-3 rounded-xl p-2 transition-colors hover:bg-mist"
                       >
-                        <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-lg bg-mist text-ink-soft">
+                        <Link
+                          to={`/post/${post.$id}`}
+                          onClick={closeSearch}
+                          aria-label={`Read ${post.title}`}
+                          className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-lg bg-mist text-ink-soft"
+                        >
                           {post.featuredImage ? (
                             <img
-                              src={dbservice.getFileThumbnail(
-                                post.featuredImage,
-                              )}
+                              src={dbservice.getFileThumbnail(post.featuredImage)}
                               alt=""
                               className="h-full w-full object-cover"
                             />
                           ) : (
                             <HiOutlinePhoto className="h-6 w-6" />
                           )}
-                        </span>
+                        </Link>
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-medium text-ink">
+                          <Link
+                            to={`/post/${post.$id}`}
+                            onClick={closeSearch}
+                            className="block truncate text-sm font-medium text-ink"
+                          >
                             {post.title}
-                          </span>
-                          <span className="block truncate text-xs text-ink-soft">
-                            {post.authorName || "Unknown Author"}
-                          </span>
+                          </Link>
+                          {post.userId ? (
+                            <Link
+                              to={`/profile/${encodeURIComponent(post.userId)}`}
+                              onClick={closeSearch}
+                              className="block truncate text-xs text-ink-soft hover:text-canopy hover:underline"
+                            >
+                              {post.authorName || "Unknown Author"}
+                            </Link>
+                          ) : (
+                            <span className="block truncate text-xs text-ink-soft">
+                              {post.authorName || "Unknown Author"}
+                            </span>
+                          )}
                         </span>
-                      </Link>
+                      </div>
                     ))
                   ) : (
                     users.map((user) => (

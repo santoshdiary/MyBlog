@@ -89,9 +89,18 @@ function PostCard({
                         <div className="flex min-w-0 items-center gap-3">
                             <div className="flex min-w-0 items-center gap-2">
                                 <AuthorAvatar userId={userId} className="h-7 w-7" />
-                                <span className="truncate font-medium">
-                                    {authorName || "Unknown Author"}
-                                </span>
+                                {userId ? (
+                                    <Link
+                                        to={`/profile/${encodeURIComponent(userId)}`}
+                                        className="truncate font-medium hover:text-canopy hover:underline"
+                                    >
+                                        {authorName || "Unknown Author"}
+                                    </Link>
+                                ) : (
+                                    <span className="truncate font-medium">
+                                        {authorName || "Unknown Author"}
+                                    </span>
+                                )}
                             </div>
                             <PostActions key={$id} postId={$id} compact onUnsave={onUnsave} />
                         </div>
