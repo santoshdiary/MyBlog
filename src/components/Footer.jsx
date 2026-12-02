@@ -45,7 +45,7 @@ function Footer() {
           <div>
             <h3 className="mb-4 text-sm font-semibold uppercase tracking-wider text-leaf-dark">Connect</h3>
             <ul className="space-y-3">
-              <li><a className={linkClass} href="https://portfolio-six-blue-38.vercel.app/" target="_blank" rel="noreferrer"><FaGlobe /> Portfolio</a></li>
+              <li><a className={linkClass} href="https://react-portfolio-beta-sooty-94.vercel.app/" target="_blank" rel="noreferrer"><FaGlobe /> Portfolio</a></li>
               <li><a className={linkClass} href="mailto:santosh.skm2019@gmail.com"><FaEnvelope /> santosh.skm2019@gmail.com</a></li>
               <li><a className={linkClass} href="https://github.com/santoshdiary" target="_blank" rel="noreferrer"><FaGithub /> GitHub</a></li>
               <li><a className={linkClass} href="https://www.linkedin.com/in/santosh-kumar-86a087394/" target="_blank" rel="noreferrer"><FaLinkedin /> LinkedIn</a></li>
