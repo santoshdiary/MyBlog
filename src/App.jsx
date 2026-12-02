@@ -21,6 +21,10 @@ function App() {
   const prefersReducedMotion = useReducedMotion();
 
   useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  }, [location.pathname]);
+
+  useEffect(() => {
     document.documentElement.classList.toggle("dark", darkMode);
     localStorage.setItem("myblog-theme", darkMode ? "dark" : "light");
   }, [darkMode]);
